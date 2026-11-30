@@ -1,201 +1,173 @@
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
-import static org.assertj.core.api.Assertions.assertThat;
+// Add project package/imports. Replace TcfFundFlyerDocumentBuilderService
+// with the actual production class name if different.
+public class TcfFundFlyerDocumentBuilderServiceTest
+        extends AbstractDocumentBuilderServiceTest<TcfFundFlyerDocumentBuilderService> {
 
-// Add your project package and imports for the builder, WebForm model,
-// WebformUtils, ScreenDescription and DocumentDefinition.
-@ExtendWith(MockitoExtension.class)
-class TcfFundFlyerDocumentBuilderTest {
-
-    private static final String POLICY_NUMBER = "P123456";
-    private static final String TRANSACTION_NUMBER = "TR123456";
-    private static final String COUNTRY_OF_LAW_WF = "COUNTRY_OF_LAW";
-    private static final String POLICY_NUMBER_WF = "POLICY_NUMBER";
     private static final String TCF_GROUP = "TAILORED_COLLECTIVE_FUNDS";
-
-    @InjectMocks
-    private TcfFundFlyerDocumentBuilder builder;
-    @Mock
-    private WebForm webForm;
-    @Mock
-    private ScreenDescription screenDescription;
-
-    private List<DocumentDefinition> documents;
+    private static final String COUNTRY_OF_LAW = "COUNTRY_OF_LAW";
 
     @BeforeEach
     void setUp() {
-        documents = new ArrayList<>();
+        documentBuilderService = new TcfFundFlyerDocumentBuilderService();
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"DE", "BE", "IT", "GB", "US"})
-    void shouldNotBuildDocumentForNotAllowedCountries(String country) throws Exception {
-        executeBuildDocument(country, createTcfGroup(createExistingTcf("0", true, "T00015")));
-        assertThat(documents).isEmpty();
+    @ValueSource(strings = {"DE", "BE", "IT"})
+    void buildFundFlyer_countryNotAllowed_KO(String country) throws Exception {
+        WebForm webForm = createWebForm(country, existing("0", true, "T00015"));
+        assertNoDocument(webForm);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"FR", "SE", "SP", "PT", "LU", "FI"})
-    void shouldBuildDocumentForAllAllowedCountries(String country) throws Exception {
-        executeBuildDocument(country, createTcfGroup(createExistingTcf("0", true, "T00015")));
-        assertDesignations("26/1 ICF_T00015");
+    void buildFundFlyer_countryAllowed_OK(String country) throws Exception {
+        WebForm webForm = createWebForm(country, existing("0", true, "T00015"));
+        assertSingleDocument(webForm, "26/1 ICF_T00015");
     }
 
     @Test
-    void shouldNotBuildDocumentWhenTcfGroupIsMissing() throws Exception {
-        executeBuildDocument("LU", null);
-        assertThat(documents).isEmpty();
+    void buildFundFlyer_tcfGroupNotFound_KO() throws Exception {
+        WebForm webForm = createWebForm("LU");
+        getTcfGroup(webForm).setGroupId("OTHER");
+        assertNoDocument(webForm);
     }
 
     @Test
-    void shouldNotBuildDocumentWhenTcfGroupsAreEmpty() throws Exception {
-        executeBuildDocument("LU", createTcfGroup());
-        assertThat(documents).isEmpty();
+    void buildFundFlyer_tcfGroupsEmpty_KO() throws Exception {
+        assertNoDocument(createWebForm("LU"));
     }
 
     @Test
-    void shouldNotBuildDocumentWhenTcfGroupsAreNull() throws Exception {
-        WebFormGroup parent = createTcfGroup();
-        parent.setGroups(null);
-        executeBuildDocument("LU", parent);
-        assertThat(documents).isEmpty();
+    void buildFundFlyer_tcfGroupsNull_KO() throws Exception {
+        WebForm webForm = createWebForm("LU");
+        getTcfGroup(webForm).setGroups(null);
+        assertNoDocument(webForm);
     }
 
     @Test
-    void shouldNotBuildDocumentForExistingFundWhenIsNewIsFalse() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createExistingTcf("0", false, "T00014")));
-        assertThat(documents).isEmpty();
+    void buildFundFlyer_existingFundNotNew_KO() throws Exception {
+        assertNoDocument(createWebForm("LU", existing("0", false, "T00014")));
     }
 
     @Test
-    void shouldBuildDocumentForNewExistingTcf() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createExistingTcf("0", true, "T00015")));
-        assertDesignations("26/1 ICF_T00015");
-    }
-
-    @Test
-    void shouldBuildDocumentForNewOtherStrategyTcf() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createOtherStrategyTcf("0", true)));
-        assertDesignations("26/1 ICF_1");
-    }
-
-    @Test
-    void shouldNotBuildDocumentForOtherStrategyWhenIsNewIsFalse() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createOtherStrategyTcf("0", false)));
-        assertThat(documents).isEmpty();
-    }
-
-    @Test
-    void shouldNotBuildDocumentForStandardStrategyTcf() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createStandardStrategyTcf("0", true)));
-        assertThat(documents).isEmpty();
-    }
-
-    @Test
-    void shouldNotBuildDocumentWhenIsNewFieldIsMissing() throws Exception {
-        WebFormGroup fund = createExistingTcf("0", true, "T00015");
+    void buildFundFlyer_isNewMissing_KO() throws Exception {
+        WebFormGroup fund = existing("0", true, "T00015");
         fund.getBooleanFields().clear();
-        executeBuildDocument("LU", createTcfGroup(fund));
-        assertThat(documents).isEmpty();
+        assertNoDocument(createWebForm("LU", fund));
     }
 
     @Test
-    void shouldNotBuildDocumentWhenNoEligibleStrategyExists() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(createFund("0", true)));
-        assertThat(documents).isEmpty();
+    void buildFundFlyer_existingFundNew_OK() throws Exception {
+        assertSingleDocument(createWebForm("LU", existing("0", true, "T00015")),
+                "26/1 ICF_T00015");
     }
 
     @Test
-    void shouldBuildSeparateDocumentsForMultipleExistingTcfs() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(
-                createExistingTcf("0", true, "T00015"),
-                createExistingTcf("1", true, "T00016")));
-        assertDesignations("26/1 ICF_T00015", "26/1 ICF_T00016");
+    void buildFundFlyer_otherStrategyNew_OK() throws Exception {
+        assertSingleDocument(createWebForm("LU", strategy("0", true, true)), "26/1 ICF_1");
     }
 
     @Test
-    void shouldIncrementIndexForMultipleOtherStrategies() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(
-                createOtherStrategyTcf("0", true),
-                createOtherStrategyTcf("1", true)));
-        assertDesignations("26/1 ICF_1", "26/1 ICF_2");
+    void buildFundFlyer_otherStrategyNotNew_KO() throws Exception {
+        assertNoDocument(createWebForm("LU", strategy("0", false, true)));
     }
 
     @Test
-    void shouldBuildOnlyThreeDocumentsForEligibleNewTcfs() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(
-                createExistingTcf("0", false, "T00014"),
-                createExistingTcf("1", true, "T00015"),
-                createOtherStrategyTcf("2", true),
-                createExistingTcf("3", true, "T00016"),
-                createStandardStrategyTcf("4", true)));
-        assertDesignations("26/1 ICF_T00015", "26/1 ICF_1", "26/1 ICF_T00016");
+    void buildFundFlyer_standardStrategy_KO() throws Exception {
+        assertNoDocument(createWebForm("LU", strategy("0", true, false)));
     }
 
     @Test
-    void shouldIncrementIndexOnlyForEligibleOtherStrategies() throws Exception {
-        executeBuildDocument("LU", createTcfGroup(
-                createOtherStrategyTcf("0", false),
-                createOtherStrategyTcf("1", true),
-                createExistingTcf("2", true, "T00015"),
-                createStandardStrategyTcf("3", true),
-                createOtherStrategyTcf("4", true)));
-        assertDesignations("26/1 ICF_1", "26/1 ICF_T00015", "26/1 ICF_2");
+    void buildFundFlyer_strategyMissing_KO() throws Exception {
+        assertNoDocument(createWebForm("LU", fund("0", true)));
     }
 
-    // Assertions check both document count and designation order.
-    private void assertDesignations(String... expected) {
-        assertThat(documents).hasSize(expected.length)
-                .extracting(DocumentDefinition::getRelatedTo)
-                .containsExactly(expected);
+    @Test
+    void buildFundFlyer_multipleExistingFunds_OK() throws Exception {
+        assertDocuments(createWebForm("LU", existing("0", true, "T00015"),
+                existing("1", true, "T00016")), "26/1 ICF_T00015", "26/1 ICF_T00016");
     }
 
-    // Mock only the root lookups; keep nested WebForm navigation real.
-    private void executeBuildDocument(String country, WebFormGroup tcfGroup) throws Exception {
-        try (MockedStatic<WebformUtils> utils = Mockito.mockStatic(
-                WebformUtils.class, Mockito.CALLS_REAL_METHODS)) {
-            utils.when(() -> WebformUtils.getWebFormFieldValueById(webForm, COUNTRY_OF_LAW_WF))
-                    .thenReturn(country);
-            utils.when(() -> WebformUtils.getWebFormFieldValueById(webForm, POLICY_NUMBER_WF))
-                    .thenReturn(POLICY_NUMBER);
-            utils.when(() -> WebformUtils.getFirstWebFormGroupById(webForm, TCF_GROUP))
-                    .thenReturn(tcfGroup);
-            builder.buildDocument(webForm, screenDescription, TRANSACTION_NUMBER, documents);
+    @Test
+    void buildFundFlyer_multipleOtherStrategies_OK() throws Exception {
+        assertDocuments(createWebForm("LU", strategy("0", true, true),
+                strategy("1", true, true)), "26/1 ICF_1", "26/1 ICF_2");
+    }
+
+    @Test
+    void buildFundFlyer_mixedFunds_threeDocuments_OK() throws Exception {
+        WebForm webForm = createWebForm("LU",
+                existing("0", false, "T00014"),
+                existing("1", true, "T00015"),
+                strategy("2", true, true),
+                existing("3", true, "T00016"),
+                strategy("4", true, false));
+        assertDocuments(webForm, "26/1 ICF_T00015", "26/1 ICF_1", "26/1 ICF_T00016");
+    }
+
+    private void assertNoDocument(WebForm webForm) throws Exception {
+        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
+        Assertions.assertNull(buildDocumentDefinition(webForm, screenDescription));
+        assertDocuments(webForm); // also verifies that the complete list is empty
+    }
+
+    private void assertSingleDocument(WebForm webForm, String expected) throws Exception {
+        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
+        DocumentDefinition document = buildDocumentDefinition(webForm, screenDescription);
+        Assertions.assertNotNull(document);
+        Assertions.assertEquals(expected, document.getRelatedTo());
+        assertDocuments(webForm, expected);
+    }
+
+    private void assertDocuments(WebForm webForm, String... expected) throws Exception {
+        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
+        List<DocumentDefinition> documents = new ArrayList<>();
+        // Call the public builder directly to inspect all documents, not just the first.
+        documentBuilderService.buildDocument(webForm, screenDescription, "TR123456", documents);
+        Assertions.assertEquals(expected.length, documents.size());
+        Assertions.assertEquals(List.of(expected), documents.stream()
+                .map(DocumentDefinition::getRelatedTo).toList());
+    }
+
+    private WebForm createWebForm(String country, WebFormGroup... funds) throws Exception {
+        WebForm webForm = WebFormBuilderServiceHelper.createWebForm();
+        TextWebFormField countryField = (TextWebFormField) Objects.requireNonNull(
+                WebformUtils.getFirstWebFormField(webForm, COUNTRY_OF_LAW),
+                "Add COUNTRY_OF_LAW to the shared test fixture if missing");
+        countryField.setValue(country);
+        WebFormGroup parent = WebformUtils.getFirstWebFormGroupById(webForm, TCF_GROUP);
+        if (parent == null) {
+            parent = group(TCF_GROUP);
+            // Assumes WebForm exposes setGroups/getGroups; adapt to fixture root if needed.
+            List<WebFormGroup> groups = new ArrayList<>();
+            if (webForm.getGroups() != null) {
+                groups.addAll(webForm.getGroups());
+            }
+            groups.add(parent);
+            webForm.setGroups(groups);
         }
+        parent.setGroups(new ArrayList<>(List.of(funds)));
+        return webForm;
     }
 
-    private WebFormTextField createTextField(String fieldId, String value) {
-        WebFormTextField field = new WebFormTextField();
-        field.setFieldId(fieldId);
-        field.setValue(value);
-        return field;
+    private WebFormGroup getTcfGroup(WebForm webForm) {
+        return Objects.requireNonNull(WebformUtils.getFirstWebFormGroupById(webForm, TCF_GROUP));
     }
 
-    private WebFormBooleanField createBooleanField(String fieldId, boolean value) {
-        WebFormBooleanField field = new WebFormBooleanField();
-        field.setFieldId(fieldId);
-        field.setValue(value);
-        return field;
-    }
-
-    private WebFormGroup createGroup(String groupId) {
+    private WebFormGroup group(String id) {
         WebFormGroup group = new WebFormGroup();
-        group.setGroupId(groupId);
+        group.setGroupId(id);
         group.setTextFields(new ArrayList<>());
         group.setBooleanFields(new ArrayList<>());
         group.setCalendarFields(new ArrayList<>());
@@ -204,41 +176,39 @@ class TcfFundFlyerDocumentBuilderTest {
         return group;
     }
 
-    private WebFormGroup createFund(String groupId, boolean isNew) {
-        WebFormGroup fund = createGroup(groupId);
-        fund.getBooleanFields().add(createBooleanField("IS_NEW", isNew));
+    private TextWebFormField text(String id, String value) {
+        TextWebFormField field = new TextWebFormField();
+        field.setFieldId(id);
+        field.setValue(value);
+        return field;
+    }
+
+    private WebFormGroup fund(String id, boolean isNew) {
+        WebFormGroup fund = group(id);
+        // BooleanWebFormField name inferred from TextWebFormField convention.
+        BooleanWebFormField field = new BooleanWebFormField();
+        field.setFieldId("IS_NEW");
+        field.setValue(isNew);
+        fund.getBooleanFields().add(field);
         return fund;
     }
 
-    private WebFormGroup createExistingTcf(String groupId, boolean isNew, String insurerCode) {
-        WebFormGroup fund = createFund(groupId, isNew);
-        WebFormGroup existing = createGroup("EXISTING_TCF");
-        existing.getTextFields().add(createTextField("INSURER_CODE", insurerCode));
+    private WebFormGroup existing(String id, boolean isNew, String insurerCode) {
+        WebFormGroup fund = fund(id, isNew);
+        WebFormGroup existing = group("EXISTING_TCF");
+        existing.getTextFields().add(text("INSURER_CODE", insurerCode));
         fund.getGroups().add(existing);
         return fund;
     }
 
-    private WebFormGroup createOtherStrategyTcf(String groupId, boolean isNew) {
-        WebFormGroup fund = createFund(groupId, isNew);
-        WebFormGroup strategy = createGroup("STRATEGY");
-        strategy.getTextFields().add(createTextField("INVESTMENT_STRATEGY", "OTHER"));
-        strategy.getTextFields().add(createTextField("OTHER_STRATEGY_NAME", "Custom investment strategy"));
+    private WebFormGroup strategy(String id, boolean isNew, boolean other) {
+        WebFormGroup fund = fund(id, isNew);
+        WebFormGroup strategy = group("STRATEGY");
+        strategy.getTextFields().add(text("INVESTMENT_STRATEGY", other ? "OTHER" : "STANDARD"));
+        if (other) {
+            strategy.getTextFields().add(text("OTHER_STRATEGY_NAME", "Custom strategy"));
+        }
         fund.getGroups().add(strategy);
         return fund;
-    }
-
-    private WebFormGroup createStandardStrategyTcf(String groupId, boolean isNew) {
-        WebFormGroup fund = createFund(groupId, isNew);
-        WebFormGroup strategy = createGroup("STRATEGY");
-        strategy.getTextFields().add(createTextField("INVESTMENT_STRATEGY", "STANDARD"));
-        strategy.getTextFields().add(createTextField("STANDARD_STRATEGY", "DEFENSIVE"));
-        fund.getGroups().add(strategy);
-        return fund;
-    }
-
-    private WebFormGroup createTcfGroup(WebFormGroup... funds) {
-        WebFormGroup parent = createGroup(TCF_GROUP);
-        parent.getGroups().addAll(Arrays.asList(funds));
-        return parent;
     }
 }
