@@ -1,11 +1,6 @@
 {
-  "groupId": "1",
-  "textFields": [
-    {
-      "fieldId": "FUND_NAME",
-      "value": "T00015"
-    }
-  ],
+  "groupId": "2",
+  "textFields": [],
   "booleanFields": [
     {
       "fieldId": "IS_NEW",
@@ -30,7 +25,7 @@
       "booleanFields": [
         {
           "fieldId": "KNOW_INSURER_CODE",
-          "value": true
+          "value": false
         }
       ],
       "calendarFields": [],
@@ -43,18 +38,18 @@
       "groups": []
     },
     {
-      "groupId": "EXISTING_TCF",
+      "groupId": "STRATEGY",
       "textFields": [
         {
-          "fieldId": "INSURER_CODE",
-          "value": "T00015"
+          "fieldId": "INVESTMENT_STRATEGY",
+          "value": "OTHER"
         },
         {
-          "fieldId": "INVESTMENT_STRATEGY_NAME",
-          "value": "Defensive investment strategy"
+          "fieldId": "OTHER_STRATEGY_NAME",
+          "value": "Custom investment strategy"
         },
         {
-          "fieldId": "RISK_LEVEL",
+          "fieldId": "OTHER_STRATEGY_RISK_LEVEL",
           "value": "DEFENSIVE"
         }
       ],
