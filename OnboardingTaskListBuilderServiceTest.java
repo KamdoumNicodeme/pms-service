@@ -1,214 +1,69 @@
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+## Title
 
-// Add project package/imports. Replace TcfFundFlyerDocumentBuilderService
-// with the actual production class name if different.
-public class TcfFundFlyerDocumentBuilderServiceTest
-        extends AbstractDocumentBuilderServiceTest<TcfFundFlyerDocumentBuilderService> {
+[Connect][Onboarding V2] Prevent concurrent case submissions triggered by multiple clicks on the Submit button
 
-    private static final String TCF_GROUP = "TAILORED_COLLECTIVE_FUNDS";
-    private static final String COUNTRY_OF_LAW = "COUNTRY_OF_LAW";
+## Description
 
-    @BeforeEach
-    void setUp() {
-        documentBuilderService = new TcfFundFlyerDocumentBuilderService();
-    }
+When an internal user clicks the Submit button multiple times in quick succession, multiple submission requests may be processed concurrently for the same Onboarding V2 case.
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"DE", "BE", "IT"})
-    void buildFundFlyer_countryNotAllowed_KO(String country) throws Exception {
-        WebForm webForm = createWebForm(country, existing("0", true, "T00015"));
-        assertNoDocument(webForm);
-    }
+This behaviour has been reproduced and resulted in an optimistic locking error when saving the onboarding form in MongoDB.
 
-    @ParameterizedTest
-    @ValueSource(strings = {"FR", "SE", "SP", "PT", "LU", "FI"})
-    void buildFundFlyer_countryAllowed_OK(String country) throws Exception {
-        WebForm webForm = createWebForm(country, existing("0", true, "T00015"));
-        assertSingleDocument(webForm, "26/1 ICF_T00015");
-    }
+Concurrent submissions may also lead to inconsistent case statuses between Connect and CMT, where the case is already active in CMT while Connect still displays a submission failure.
 
-    @Test
-    void buildFundFlyer_tcfGroupNotFound_KO() throws Exception {
-        WebForm webForm = createWebForm("LU");
-        getTcfGroup(webForm).setGroupId("OTHER");
-        assertNoDocument(webForm);
-    }
+A subsequent submission attempt may result in a duplicate identifier error in the `case_dynamicscreen_data` table for the `CONNECT_FORM` data.
 
-    @Test
-    void buildFundFlyer_tcfGroupsEmpty_KO() throws Exception {
-        assertNoDocument(createWebForm("LU"));
-    }
+## Steps to reproduce
 
-    @Test
-    void buildFundFlyer_tcfGroupsNull_KO() throws Exception {
-        WebForm webForm = createWebForm("LU");
-        getTcfGroup(webForm).setGroups(null);
-        assertNoDocument(webForm);
-    }
+1. Create a new Onboarding V2 case.
+2. Complete all mandatory sections.
+3. Proceed to the Signature section.
+4. Rapidly click the Submit button twice.
+5. Observe the technical error displayed in Connect.
 
-    @Test
-    void buildFundFlyer_existingFundNotNew_KO() throws Exception {
-        assertNoDocument(createWebForm("LU", existing("0", false, "T00014")));
-    }
+## Actual behaviour
 
-    @Test
-    void buildFundFlyer_isNewMissing_KO() throws Exception {
-        WebFormGroup fund = existing("0", true, "T00015");
-        fund.getBooleanFields().clear();
-        assertNoDocument(createWebForm("LU", fund));
-    }
+- Multiple submission requests can be triggered for the same case.
+- An optimistic locking error occurs when saving the onboarding form in MongoDB.
+- A technical error is displayed to the user.
+- Potential inconsistencies between Connect and CMT may occur.
+- Subsequent submission attempts may fail due to duplicate data in CMT.
 
-    @Test
-    void buildFundFlyer_existingFundNew_OK() throws Exception {
-        assertSingleDocument(createWebForm("LU", existing("0", true, "T00015")),
-                "26/1 ICF_T00015");
-    }
+## Expected behaviour
 
-    @Test
-    void buildFundFlyer_otherStrategyNew_OK() throws Exception {
-        assertSingleDocument(createWebForm("LU", strategy("0", true, true)), "26/1 ICF_1");
-    }
+- Only one submission process should be executed at a time for the same case.
+- The Submit button should be disabled while the submission is in progress.
+- Concurrent submission requests should be prevented at backend level, including across multiple application instances.
+- Connect and CMT case statuses should remain consistent.
+- Retrying a failed submission should not result in duplicate data in CMT.
 
-    @Test
-    void buildFundFlyer_otherStrategyNotNew_KO() throws Exception {
-        assertNoDocument(createWebForm("LU", strategy("0", false, true)));
-    }
+## Technical considerations
 
-    @Test
-    void buildFundFlyer_standardStrategy_KO() throws Exception {
-        assertNoDocument(createWebForm("LU", strategy("0", true, false)));
-    }
+**Frontend – Onboarding V2**
 
-    @Test
-    void buildFundFlyer_strategyMissing_KO() throws Exception {
-        assertNoDocument(createWebForm("LU", fund("0", true)));
-    }
+- Disable the Submit button immediately after the first click.
+- Prevent multiple submission requests while a submission is in progress.
+- Re-enable the button when the submission fails and a retry is allowed.
 
-    @Test
-    void buildFundFlyer_multipleExistingFunds_OK() throws Exception {
-        assertDocuments(createWebForm("LU", existing("0", true, "T00015"),
-                existing("1", true, "T00016")), "26/1 ICF_T00015", "26/1 ICF_T00016");
-    }
+**Backend – Onboarding V2**
 
-    @Test
-    void buildFundFlyer_multipleOtherStrategies_OK() throws Exception {
-        assertDocuments(createWebForm("LU", strategy("0", true, true),
-                strategy("1", true, true)), "26/1 ICF_1", "26/1 ICF_2");
-    }
+- Implement protection against concurrent submissions for the same case reference.
+- Ensure that the protection works across multiple pods.
+- Review the submission retry mechanism to handle partially successful CMT operations safely.
 
-    @Test
-    void buildFundFlyer_mixedFunds_threeDocuments_OK() throws Exception {
-        WebForm webForm = createWebForm("LU",
-                existing("0", false, "T00014"),
-                existing("1", true, "T00015"),
-                strategy("2", true, true),
-                existing("3", true, "T00016"),
-                strategy("4", true, false));
-        assertDocuments(webForm, "26/1 ICF_T00015", "26/1 ICF_1", "26/1 ICF_T00016");
-    }
+## Acceptance criteria
 
-    private void assertNoDocument(WebForm webForm) throws Exception {
-        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
-        Assertions.assertNull(buildDocumentDefinition(webForm, screenDescription));
-        assertDocuments(webForm); // also verifies that the complete list is empty
-    }
+- [ ] Rapidly clicking the Submit button multiple times triggers only one submission request from the frontend.
+- [ ] Concurrent backend submission requests for the same case do not trigger duplicate submission operations in CMT.
+- [ ] Concurrent submissions do not result in an optimistic locking error.
+- [ ] Retrying a failed submission does not generate duplicate `CONNECT_FORM` entries in CMT.
+- [ ] The user can retry a submission when appropriate.
+- [ ] Connect displays the correct submission status.
+- [ ] The existing Onboarding V2 submission workflow is not impacted.
+- [ ] Relevant unit and integration tests are implemented.
 
-    private void assertSingleDocument(WebForm webForm, String expected) throws Exception {
-        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
-        DocumentDefinition document = buildDocumentDefinition(webForm, screenDescription);
-        Assertions.assertNotNull(document);
-        Assertions.assertEquals(expected, document.getRelatedTo());
-        assertDocuments(webForm, expected);
-    }
+## Related production incident
 
-    private void assertDocuments(WebForm webForm, String... expected) throws Exception {
-        ScreenDescription screenDescription = ChecklistBuilderServiceHelper.createScreenDescription();
-        List<DocumentDefinition> documents = new ArrayList<>();
-        // Call the public builder directly to inspect all documents, not just the first.
-        documentBuilderService.buildDocument(webForm, screenDescription, "TR123456", documents);
-        Assertions.assertEquals(expected.length, documents.size());
-        Assertions.assertEquals(List.of(expected), documents.stream()
-                .map(DocumentDefinition::getRelatedTo).toList());
-    }
-
-    private WebForm createWebForm(String country, WebFormGroup... funds) throws Exception {
-        WebForm webForm = WebFormBuilderServiceHelper.createWebForm();
-        TextWebFormField countryField = (TextWebFormField) Objects.requireNonNull(
-                WebformUtils.getFirstWebFormField(webForm, COUNTRY_OF_LAW),
-                "Add COUNTRY_OF_LAW to the shared test fixture if missing");
-        countryField.setValue(country);
-        WebFormGroup parent = WebformUtils.getFirstWebFormGroupById(webForm, TCF_GROUP);
-        if (parent == null) {
-            parent = group(TCF_GROUP);
-            // Assumes WebForm exposes setGroups/getGroups; adapt to fixture root if needed.
-            List<WebFormGroup> groups = new ArrayList<>();
-            if (webForm.getGroups() != null) {
-                groups.addAll(webForm.getGroups());
-            }
-            groups.add(parent);
-            webForm.setGroups(groups);
-        }
-        parent.setGroups(new ArrayList<>(List.of(funds)));
-        return webForm;
-    }
-
-    private WebFormGroup getTcfGroup(WebForm webForm) {
-        return Objects.requireNonNull(WebformUtils.getFirstWebFormGroupById(webForm, TCF_GROUP));
-    }
-
-    private WebFormGroup group(String id) {
-        WebFormGroup group = new WebFormGroup();
-        group.setGroupId(id);
-        group.setTextFields(new ArrayList<>());
-        group.setBooleanFields(new ArrayList<>());
-        group.setCalendarFields(new ArrayList<>());
-        group.setBigDecimalFields(new ArrayList<>());
-        group.setGroups(new ArrayList<>());
-        return group;
-    }
-
-    private TextWebFormField text(String id, String value) {
-        TextWebFormField field = new TextWebFormField();
-        field.setFieldId(id);
-        field.setValue(value);
-        return field;
-    }
-
-    private WebFormGroup fund(String id, boolean isNew) {
-        WebFormGroup fund = group(id);
-        // BooleanWebFormField name inferred from TextWebFormField convention.
-        BooleanWebFormField field = new BooleanWebFormField();
-        field.setFieldId("IS_NEW");
-        field.setValue(isNew);
-        fund.getBooleanFields().add(field);
-        return fund;
-    }
-
-    private WebFormGroup existing(String id, boolean isNew, String insurerCode) {
-        WebFormGroup fund = fund(id, isNew);
-        WebFormGroup existing = group("EXISTING_TCF");
-        existing.getTextFields().add(text("INSURER_CODE", insurerCode));
-        fund.getGroups().add(existing);
-        return fund;
-    }
-
-    private WebFormGroup strategy(String id, boolean isNew, boolean other) {
-        WebFormGroup fund = fund(id, isNew);
-        WebFormGroup strategy = group("STRATEGY");
-        strategy.getTextFields().add(text("INVESTMENT_STRATEGY", other ? "OTHER" : "STANDARD"));
-        if (other) {
-            strategy.getTextFields().add(text("OTHER_STRATEGY_NAME", "Custom strategy"));
-        }
-        fund.getGroups().add(strategy);
-        return fund;
-    }
-}
+- **Case reference:** NBD_2168597_20260727
+- **Market:** Italy
+- **Error code:** N501
+- **Affected services:** Onboarding V2 and Case Management Connector.
