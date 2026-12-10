@@ -1,30 +1,36 @@
-<span class="row__stripe" [nz-tooltip]="statusText()"></span>
+describe('Maiden name visibility', () => {
+  it('shows maiden name between nationalities and marital status when title is MAD', () => {
+    store.initialize(sectionWithTitleMAD, entityId, {});
 
-@if (!conflictResolved()) {
-  @if (chipLabel(); as chip) {
-    <span class="row__chip" [attr.data-status]="row().status">
-      <nz-icon [nzType]="chipIcon()" />
-      {{ chip }}
-    </span>
-  }
-}
+    const keys = store.rows().map(row => row.key);
 
-@if (row().showLabel !== false) {
-  <span class="row__name" [title]="row().label">
-    {{ row().label }}
-  </span>
-}
+    expect(keys).toContain('maiden-name');
+    expect(keys.indexOf('nationalities')).toBeLessThan(
+      keys.indexOf('maiden-name'),
+    );
+    expect(keys.indexOf('maiden-name')).toBeLessThan(
+      keys.indexOf('marital-status'),
+    );
+  });
 
-@if (conflictResolved()) {
-  <nz-icon
-    class="row__resolved-check"
-    nzType="check"
-    nzTheme="outline"
-    nz-tooltip
-    nzTooltipTitle="Conflict resolved"
-  />
-}
+  it('hides maiden name for another title', () => {
+    store.initialize(sectionWithTitleMR, entityId, {});
 
-@if (note(); as note) {
-  <!-- Ton code actuel pour note -->
-}
+    expect(store.rows().map(row => row.key))
+      .not.toContain('maiden-name');
+  });
+
+  it('updates visibility after applying a new title', () => {
+    store.initialize(sectionWithTitleMR, entityId, {});
+
+    store.apply('title', {
+      source: 'manual',
+      value: 'MAD',
+      reason: '',
+      comment: '',
+    });
+
+    expect(store.rows().map(row => row.key))
+      .toContain('maiden-name');
+  });
+});
