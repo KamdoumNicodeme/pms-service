@@ -143,3 +143,24 @@ it('does not call the task completion while CCI is invalid', () => {
 
 
 
+it('waits for all sections, then emits the total', () => {
+  fixture = TestBed.createComponent(PolicyProfiling);
+  component = fixture.componentInstance;
+
+  // Ici, définis les input.required avec les mêmes valeurs
+  // que dans le beforeEach ou le helper des tests qui passent.
+
+  const emitted: Array<number | null> = [];
+  component.unResolvedConflictsChange.subscribe(value => {
+    emitted.push(value);
+  });
+
+  component['counters'].set(new Map());
+  fixture.detectChanges();
+
+  expect(emitted.at(-1)).toBeNull();
+
+  // Suite du test actuel...
+});
+
+
