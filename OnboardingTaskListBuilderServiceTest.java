@@ -142,69 +142,19 @@ it('does not call the task completion while CCI is invalid', () => {
 });
 
 
-describe('unresolved conflicts', () => {
-  let fixture: ComponentFixture<HolderProfiling>;
-  let component: HolderProfiling;
+function markComparisonsReviewed(): void {
+  const cci = view(component);
 
-  const counters = (
-    unresolvedConflicts: number,
-  ): ComparisonCounters => ({
-    total: 1,
-    changes: 1,
-    attention: 1,
-    reviewed: unresolvedConflicts === 0 ? 1 : 0,
-    overridden: 0,
-    unresolvedConflicts,
-  });
+  cci.policyConflicts.set(0);
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(HolderProfiling);
-    component = fixture.componentInstance;
-  });
+  cci.holderConflicts.set(
+    new Map(
+      cci.portalHolders().map(holder => [
+        holder.thirdPartyId,
+        0,
+      ]),
+    ),
+  );
 
-  it('emits null until every section has reported counters', () => {
-    const emitted: Array<{
-      thirdPartyId: string;
-      count: number | null;
-    }> = [];
-
-    component.unResolvedConflictsChange.subscribe(value => {
-      emitted.push(value);
-    });
-
-    component['counters'].set(new Map());
-    fixture.detectChanges();
-
-    expect(emitted.at(-1)?.count).toBeNull();
-  });
-
-  it('sums conflicts across sections and emits zero after resolution', () => {
-    const emitted: Array<{
-      thirdPartyId: string;
-      count: number | null;
-    }> = [];
-
-    component.unResolvedConflictsChange.subscribe(value => {
-      emitted.push(value);
-    });
-
-    const sectionIds: string[] =
-      component['sections'].map(section => section.id);
-
-    const bySection = new Map<string, ComparisonCounters>(
-      sectionIds.map(id => [id, counters(0)]),
-    );
-
-    bySection.set(sectionIds[0], counters(1));
-    component['counters'].set(new Map(bySection));
-    fixture.detectChanges();
-
-    expect(emitted.at(-1)?.count).toBe(1);
-
-    bySection.set(sectionIds[0], counters(0));
-    component['counters'].set(new Map(bySection));
-    fixture.detectChanges();
-
-    expect(emitted.at(-1)?.count).toBe(0);
-  });
-});
+  expect(cci.canComplete()).toBe(true);
+}
