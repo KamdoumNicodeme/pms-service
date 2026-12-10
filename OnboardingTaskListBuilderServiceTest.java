@@ -141,20 +141,21 @@ it('does not call the task completion while CCI is invalid', () => {
   expect(taskComponent.complete).not.toHaveBeenCalled();
 });
 
+it('allows completion only when policy and every holder have zero conflicts', async () => {
+  await render();
 
-function markComparisonsReviewed(): void {
-  const cci = view(component);
+  const holderId = view(component).portalHolders()[0].thirdPartyId;
 
-  cci.policyConflicts.set(0);
+  view(component).policyConflicts.set(0);
+  view(component).holderConflicts.set(new Map([[holderId, 1]]));
+  fixture.detectChanges();
+  expect(view(component).canComplete()).toBe(false);
 
-  cci.holderConflicts.set(
-    new Map(
-      cci.portalHolders().map(holder => [
-        holder.thirdPartyId,
-        0,
-      ]),
-    ),
-  );
+  view(component).holderConflicts.set(new Map([[holderId, 0]]));
+  fixture.detectChanges();
+  expect(view(component).canComplete()).toBe(true);
 
-  expect(cci.canComplete()).toBe(true);
-}
+  view(component).policyConflicts.set(null);
+  fixture.detectChanges();
+  expect(view(component).canComplete()).toBe(false);
+});
