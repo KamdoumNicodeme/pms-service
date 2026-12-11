@@ -1,13 +1,6 @@
-readonly toReviewCount = computed(() =>
-  this.row().entries.reduce((total, entry) => {
-    if (entry.children.length > 0) {
-      return total + entry.children.filter(
-        child => child.needsAttention && !child.resolution.reviewed,
-      ).length;
-    }
-
-    return total + Number(
-      entry.needsAttention && !entry.resolution.reviewed,
-    );
-  }, 0),
-);
+console.log('PAIR LIST', field.key, {
+  snapshot: field.values.snapshot.map(entry => entry.key),
+  portal: field.values.portal.map(entry => entry.key),
+  core: field.values.core.map(entry => entry.key),
+  clip: field.values.clip.map(entry => entry.key),
+});
