@@ -1,17 +1,14 @@
-private leaves(): readonly (ComparisonRow | ComparisonEntryRow)[] {
-  return this.rows().flatMap<ComparisonRow | ComparisonEntryRow>(row => {
-    if (row.kind === 'list') {
-      return row.entries.flatMap<ComparisonRow | ComparisonEntryRow>(
-        entry => entry.children.length > 0
-          ? [...entry.children]
-          : [entry],
-      );
-    }
+readonly conflictResolved = computed((): boolean => {
+  const entry = this.entry();
+  const childrenToReview = entry.children.filter(
+    child => child.needsAttention,
+  );
 
-    if (row.kind === 'group') {
-      return [...row.children];
-    }
+  if (childrenToReview.length > 0) {
+    return childrenToReview.every(
+      child => child.resolution.reviewed,
+    );
+  }
 
-    return [row];
-  });
-}
+  return entry.needsAttention && entry.resolution.reviewed;
+});
