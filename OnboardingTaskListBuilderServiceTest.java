@@ -1,15 +1,13 @@
-readonly conflictResolved = computed((): boolean => {
-  const entry = this.entry();
+readonly toReviewCount = computed(() =>
+  this.row().entries.reduce((total, entry) => {
+    if (entry.children.length > 0) {
+      return total + entry.children.filter(
+        child => child.needsAttention && !child.resolution.reviewed,
+      ).length;
+    }
 
-  if (entry.children.length > 0) {
-    const hasReviewedChild = entry.children.some(
-      child => child.resolution.reviewed,
+    return total + Number(
+      entry.needsAttention && !entry.resolution.reviewed,
     );
-
-    return hasReviewedChild && entry.children.every(
-      child => !child.needsAttention || child.resolution.reviewed,
-    );
-  }
-
-  return entry.needsAttention && entry.resolution.reviewed;
-});
+  }, 0),
+);
