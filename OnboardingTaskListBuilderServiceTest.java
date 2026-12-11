@@ -1,8 +1,17 @@
-console.log(
-  'CCI completion',
-  'policy:', policyCount,
-  'snapshotIds:', JSON.stringify(
-    this.snapshotClients().map(client => client.thirdPartyId),
-  ),
-  'holderCounts:', JSON.stringify([...counts.entries()]),
-);
+private leaves(): readonly (ComparisonRow | ComparisonEntryRow)[] {
+  return this.rows().flatMap<ComparisonRow | ComparisonEntryRow>(row => {
+    if (row.kind === 'list') {
+      return row.entries.flatMap<ComparisonRow | ComparisonEntryRow>(
+        entry => entry.children.length > 0
+          ? [...entry.children]
+          : [entry],
+      );
+    }
+
+    if (row.kind === 'group') {
+      return [...row.children];
+    }
+
+    return [row];
+  });
+}
