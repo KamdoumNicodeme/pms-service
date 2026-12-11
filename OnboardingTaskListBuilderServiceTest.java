@@ -1,15 +1,16 @@
- function completeButton(): HTMLButtonElement {
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
-    ) as HTMLButtonElement[];
+protected readonly canComplete = computed(() => {
+  const policyCount = this.policyConflicts();
+  const counts = this.holderConflicts();
 
-    const button = buttons.find(
-      item => item.textContent?.trim() === 'Complete',
-    );
+  console.log('CCI completion', {
+    policyCount,
+    snapshotIds: this.snapshotClients().map(client => client.thirdPartyId),
+    holderCounts: [...counts.entries()],
+  });
 
-    if (!button) {
-      throw new Error('Complete button not found');
-    }
+  if (policyCount !== 0) return false;
 
-    return button;
-  }
+  return this.snapshotClients().every(
+    client => counts.get(client.thirdPartyId) === 0,
+  );
+});
