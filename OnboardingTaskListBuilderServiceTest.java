@@ -1,18 +1,33 @@
-private WebFormGroup strategy(String id, boolean isNew, boolean other) {
+private applyEmailChange(
+  client: IThirdParty,
+  id: string,
+  resolution: Resolution
+): void {
+  const prefix = 'emails:';
+  const previousEmail = id.startsWith(prefix)
+    ? id.slice(prefix.length)
+    : id;
 
-    WebFormGroup fund = fund(id, isNew);
+  const email = client.emails?.find(
+    (item: IEmail) => item.email === previousEmail
+  );
 
-    WebFormGroup strategy = group("INVESTMENT_STRATEGY");
+  if (!email) {
+    console.error('Email to replace does not exist', {
+      id,
+      previousEmail,
+      value: resolution.value,
+    });
+    return;
+  }
 
-    strategy.getTextFields().add(
-            text("INVESTMENT_STRATEGY", other ? "OTHER" : "STANDARD"));
+  if (resolution.source === 'manual') {
+    const value = this.nullableStringValue(resolution.value);
+    if (!value) return;
 
-    if (other) {
-        strategy.getTextFields().add(
-                text("OTHER_STRATEGY_NAME", "Custom strategy"));
-    }
+    email.email = value;
+    return;
+  }
 
-    fund.getGroups().add(strategy);
-
-    return fund;
+  email.email = this.stringValue(resolution.value);
 }
