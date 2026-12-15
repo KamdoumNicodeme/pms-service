@@ -1,9 +1,3 @@
-const saved =
-  this.changes()[`${this.entityId()}:${id}`];
-
-const isTypedValue =
-  saved?.source === 'clip' && saved.value != null;
-
 const savedResolution: Resolution = saved
   ? {
       ...fallback,
@@ -11,8 +5,8 @@ const savedResolution: Resolution = saved
         ? 'manual'
         : saved.source ?? fallback.source,
       value: isTypedValue
-        ? saved.value!
-        : saved.source
+        ? saved.value ?? fallback.value
+        : saved.source && saved.source !== 'manual'
           ? values[saved.source] ?? null
           : fallback.value,
       reason: saved.reason ?? '',
@@ -20,6 +14,3 @@ const savedResolution: Resolution = saved
       reviewed: saved.reviewed === true,
     }
   : fallback;
-
-const resolution: Resolution =
-  overrides.get(id) ?? savedResolution;
