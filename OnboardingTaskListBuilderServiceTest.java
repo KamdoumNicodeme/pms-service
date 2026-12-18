@@ -1,167 +1,182 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgxChartsModule } from '@swimlane/ngx-charts';
-import { forkJoin } from 'rxjs';
+<section class="my-dashboard">
+  @if (loading()) {
+    <p>Loading my task metrics…</p>
+  } @else if (error()) {
+    <p>Unable to load my task metrics.</p>
+    <button type="button" (click)="refresh()">Retry</button>
+  } @else {
+    <section>
+      <h2>Global overview</h2>
 
-// Ajoute ici l'import de ton SlaMetricsService avec l'auto-import de l'IDE.
+      @if (overview().length > 0) {
+        <div class="overview-content">
+          <div class="pie-chart">
+            <ngx-charts-pie-chart
+              [results]="overview()"
+              [customColors]="chartColors"
+              [legend]="false"
+              [labels]="false"
+            />
+          </div>
 
-interface SlaBucket {
-  userTaskName: string | null;
-  slaStatus: string;
-  count: number;
+          <div class="summary">
+            <div class="summary-total">
+              <span>MY TASKS</span>
+              <strong>{{ totalTasks() }}</strong>
+            </div>
+
+            @for (item of legendItems; track item.name) {
+              <div class="summary-row">
+                <span
+                  class="status-line"
+                  [style.background-color]="item.color"
+                ></span>
+
+                <div class="summary-text">
+                  <span>{{ item.summaryTitle }}</span>
+                  <strong [style.color]="item.color">
+                    {{ metricCount(item.name) }}
+                  </strong>
+
+                  @if (item.summaryDescription) {
+                    <em>{{ item.summaryDescription }}</em>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <p>No tasks to display.</p>
+      }
+    </section>
+
+    <section>
+      <h2>My tasks</h2>
+
+      @if (byTaskName().length > 0) {
+        <div class="bar-chart">
+          <ngx-charts-bar-horizontal-stacked
+            [results]="byTaskName()"
+            [customColors]="chartColors"
+            [legend]="false"
+            [xAxis]="true"
+            [yAxis]="true"
+          />
+        </div>
+
+        <div class="chart-legend">
+          @for (item of legendItems; track item.name) {
+            <span class="legend-item">
+              <span
+                class="legend-color"
+                [style.background-color]="item.color"
+              ></span>
+              {{ item.name }}
+            </span>
+          }
+        </div>
+      } @else {
+        <p>No tasks by name to display.</p>
+      }
+    </section>
+  }
+</section>
+
+
+
+
+                    .my-dashboard {
+  display: grid;
+  gap: 2rem;
+  padding: 1.5rem;
 }
 
-interface ChartPoint {
-  name: string;
-  value: number;
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
 }
 
-interface StackedPoint {
-  name: string;
-  series: ChartPoint[];
+.overview-content {
+  display: grid;
+  grid-template-columns: minmax(240px, 360px) minmax(220px, 280px);
+  align-items: center;
+  gap: 1.5rem;
 }
 
-const STATUS_NAMES: Record<string, string> = {
-  WITH_PENDING_REASON: 'With pending reason',
-  PENDING_REASON: 'With pending reason',
-  BREACHED: 'Breached',
-  WARNING: 'At limit',
-  AT_LIMIT: 'At limit',
-  ON_TRACK: 'OK',
-  OK: 'OK',
-};
+.pie-chart {
+  height: 280px;
+  min-width: 0;
+}
 
-@Component({
-  selector: 'my-tasks-dashboard',
-  standalone: true,
-  imports: [NgxChartsModule],
-  templateUrl: './my-tasks-dashboard.component.html',
-  styleUrl: './my-tasks-dashboard.component.scss',
-})
-export class MyTasksDashboardComponent implements OnInit {
-  private readonly slaMetrics = inject(SlaMetricsService);
-  private readonly destroyRef = inject(DestroyRef);
+.summary {
+  border: 1px solid #d5c5a5;
+}
 
-  readonly loading = signal(true);
-  readonly error = signal(false);
-  readonly overview = signal<ChartPoint[]>([]);
-  readonly byTaskName = signal<StackedPoint[]>([]);
+.summary-total,
+.summary-row {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #d5c5a5;
+}
 
-  readonly legendItems = [
-    {
-      name: 'With pending reason',
-      summaryTitle: 'SLA WITH PENDING REASON',
-      summaryDescription: '',
-      color: '#a6a6a6',
-    },
-    {
-      name: 'Breached',
-      summaryTitle: 'SLA BREACHED',
-      summaryDescription: 'Past due date',
-      color: '#cc0000',
-    },
-    {
-      name: 'At limit',
-      summaryTitle: 'SLA AT LIMIT',
-      summaryDescription: 'Approaching Limit (>80% elapsed)',
-      color: '#f5b400',
-    },
-    {
-      name: 'OK',
-      summaryTitle: 'SLA OK',
-      summaryDescription: 'On Track (< 80% elapsed)',
-      color: '#219653',
-    },
-  ];
+.summary-total {
+  justify-content: space-between;
+}
 
-  readonly chartColors = this.legendItems.map((item) => ({
-    name: item.name,
-    value: item.color,
-  }));
+.summary-row:last-child {
+  border-bottom: 0;
+}
 
-  readonly totalTasks = computed(() =>
-    this.overview().reduce((total, item) => total + item.value, 0),
-  );
+.status-line {
+  width: 5px;
+  flex: none;
+}
 
-  ngOnInit(): void {
-    this.refresh();
-  }
+.summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
-  refresh(): void {
-    this.loading.set(true);
-    this.error.set(false);
+.summary-text em {
+  font-size: 0.8rem;
+}
 
-    const caseType = 'client-profiling';
+.bar-chart {
+  width: 100%;
+  height: 360px;
+}
 
-    forkJoin({
-      overview: this.slaMetrics.getMySlaMetrics(caseType),
-      taskNames: this.slaMetrics.getMySlaMetrics(caseType, 'userTaskName'),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ overview, taskNames }) => {
-          this.overview.set(this.toPie(overview.buckets ?? []));
-          this.byTaskName.set(this.toStacked(taskNames.buckets ?? []));
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
-        },
-      });
-  }
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
 
-  metricCount(name: string): number {
-    return this.overview().find((item) => item.name === name)?.value ?? 0;
-  }
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
 
-  private toPie(buckets: SlaBucket[]): ChartPoint[] {
-    const totals = new Map<string, number>();
+.legend-color {
+  width: 11px;
+  height: 11px;
+}
 
-    for (const bucket of buckets) {
-      const status = this.statusName(bucket.slaStatus);
-      totals.set(status, (totals.get(status) ?? 0) + bucket.count);
-    }
+ngx-charts-pie-chart,
+ngx-charts-bar-horizontal-stacked {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 
-    return this.orderedStatuses(totals.keys())
-      .map((name) => ({ name, value: totals.get(name) ?? 0 }))
-      .filter((item) => item.value > 0);
-  }
-
-  private toStacked(buckets: SlaBucket[]): StackedPoint[] {
-    const groups = new Map<string, Map<string, number>>();
-
-    for (const bucket of buckets) {
-      const name = bucket.userTaskName?.trim() || 'Unnamed task';
-      const status = this.statusName(bucket.slaStatus);
-      const statuses = groups.get(name) ?? new Map<string, number>();
-
-      statuses.set(status, (statuses.get(status) ?? 0) + bucket.count);
-      groups.set(name, statuses);
-    }
-
-    return [...groups].map(([name, statuses]) => ({
-      name,
-      series: this.orderedStatuses(statuses.keys())
-        .map((status) => ({
-          name: status,
-          value: statuses.get(status) ?? 0,
-        }))
-        .filter((item) => item.value > 0),
-    }));
-  }
-
-  private statusName(status: string): string {
-    return STATUS_NAMES[status] ?? status;
-  }
-
-  private orderedStatuses(statuses: Iterable<string>): string[] {
-    const order = ['With pending reason', 'Breached', 'At limit', 'OK'];
-    const names = [...statuses];
-
-    return [
-      ...order.filter((status) => names.includes(status)),
-      ...names.filter((status) => !order.includes(status)),
-    ];
+@media (max-width: 700px) {
+  .overview-content {
+    grid-template-columns: 1fr;
   }
 }
