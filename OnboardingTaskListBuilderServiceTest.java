@@ -1,45 +1,36 @@
-private applyPhoneChange(
-  client: IThirdParty,
-  id: string,
-  resolution: Resolution
-): void {
-  const changeKey = `${client.thirdPartyId}:${id}`;
-  const previousTypedValue =
-    this.appliedChanges()[changeKey]?.value ?? null;
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 
-  client.phoneNumbers ??= [];
+export interface SlaMetricsBucket {
+  assignee: string | null;
+  userTaskName: string | null;
+  slaStatus: string;
+  count: number;
+}
 
-  if (previousTypedValue) {
-    client.phoneNumbers = client.phoneNumbers.filter(
-      (item: IPhoneNumber) =>
-        item.phoneNumber?.trim() !== previousTypedValue.trim()
-    );
-  }
+export interface SlaMetricsResult {
+  filterApplied: {
+    assignee: string | null;
+    processName: string;
+    status: string;
+    groupBy: string | null;
+  };
+  buckets: SlaMetricsBucket[];
+}
 
-  const newValue = this.nullableStringValue(resolution.value);
-  if (!newValue) return;
+export type TeamMetricsGroupBy = 'assignee' | 'userTaskName';
 
-  const prefix = 'phone-numbers:';
-  const originalValue = id.startsWith(prefix)
-    ? id.slice(prefix.length)
-    : id;
+@Injectable({ providedIn: 'root' })
+export class SlaMetricsService {
+  private readonly http = inject(HttpClient);
+  private readonly url = '/sla-metrics/team-leader/client-profiling';
 
-  const originalEntry = client.phoneNumbers.find(
-    (item: IPhoneNumber) =>
-      item.phoneNumber === originalValue
-  );
+  getTeamMetrics(groupBy?: TeamMetricsGroupBy): Observable<SlaMetricsResult> {
+    const params = groupBy
+      ? new HttpParams().set('groupBy', groupBy)
+      : undefined;
 
-  if (originalEntry) {
-    originalEntry.phoneNumber = newValue;
-    return;
-  }
-
-  if (!client.phoneNumbers.some(
-    (item: IPhoneNumber) =>
-      item.phoneNumber?.trim() === newValue.trim()
-  )) {
-    client.phoneNumbers.push({
-      phoneNumber: newValue
-    } as IPhoneNumber);
+    return this.http.get<SlaMetricsResult>(this.url, { params });
   }
 }
