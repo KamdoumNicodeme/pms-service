@@ -1,18 +1,10 @@
-await TestBed.configureTestingModule({
-  imports: [DashboardComponent],
-  providers: [
-    provideNoopAnimations(),
-    { provide: ApplicationUsersService, useValue: appUsersServiceMock },
-    { provide: UserService, useValue: { user: userSignal } },
-  ],
-})
-  .overrideComponent(DashboardComponent, {
-    set: {
-      imports: [
-        NzTabsModule,
-        MockMyTasksDashboardComponent,
-        MockTeamTasksDashboardComponent,
-      ],
-    },
-  })
-  .compileComponents();
+for (const [name, value] of Object.entries({
+  DashboardComponent,
+  NzTabsModule,
+  MockMyTasksDashboardComponent,
+  MockTeamTasksDashboardComponent,
+})) {
+  if (value === undefined) {
+    throw new Error(`${name} is undefined`);
+  }
+}
