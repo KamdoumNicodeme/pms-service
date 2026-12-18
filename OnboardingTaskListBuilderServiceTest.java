@@ -1,18 +1,18 @@
-beforeEach(() => {
-  jest.resetAllMocks();
-
-  TestBed.configureTestingModule({
-    providers: [
-      { provide: SlaMetricsService, useValue: slaMetrics },
-    ],
-  });
-});
-
-function createComponent(): MyTasksDashboardComponent {
-  const component = TestBed.runInInjectionContext(
-    () => new MyTasksDashboardComponent(),
-  );
-
-  component.ngOnInit();
-  return component;
-}
+await TestBed.configureTestingModule({
+  imports: [DashboardComponent],
+  providers: [
+    provideNoopAnimations(),
+    { provide: ApplicationUsersService, useValue: appUsersServiceMock },
+    { provide: UserService, useValue: { user: userSignal } },
+  ],
+})
+  .overrideComponent(DashboardComponent, {
+    set: {
+      imports: [
+        NzTabsModule,
+        MockMyTasksDashboardComponent,
+        MockTeamTasksDashboardComponent,
+      ],
+    },
+  })
+  .compileComponents();
