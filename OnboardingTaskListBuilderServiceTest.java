@@ -8,9 +8,9 @@ beforeEach(() => {
   });
 });
 
-function createComponent(): TeamTasksDashboardComponent {
+function createComponent(): MyTasksDashboardComponent {
   const component = TestBed.runInInjectionContext(
-    () => new TeamTasksDashboardComponent(),
+    () => new MyTasksDashboardComponent(),
   );
 
   component.ngOnInit();
