@@ -1,167 +1,117 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgxChartsModule } from '@swimlane/ngx-charts';
-import { forkJoin } from 'rxjs';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 
-// Ajoute ici l'import de ton SlaMetricsService avec l'auto-import de l'IDE.
+import { DataSlaMetricsService } from './data-sla-metrics.service';
 
-interface SlaBucket {
-  userTaskName: string | null;
-  slaStatus: string;
-  count: number;
-}
+describe('DataSlaMetricsService', () => {
+  let service: DataSlaMetricsService;
+  let http: HttpTestingController;
 
-interface ChartPoint {
-  name: string;
-  value: number;
-}
-
-interface StackedPoint {
-  name: string;
-  series: ChartPoint[];
-}
-
-const STATUS_NAMES: Record<string, string> = {
-  WITH_PENDING_REASON: 'With pending reason',
-  PENDING_REASON: 'With pending reason',
-  BREACHED: 'Breached',
-  WARNING: 'At limit',
-  AT_LIMIT: 'At limit',
-  ON_TRACK: 'OK',
-  OK: 'OK',
-};
-
-@Component({
-  selector: 'my-tasks-dashboard',
-  standalone: true,
-  imports: [NgxChartsModule],
-  templateUrl: './my-tasks-dashboard.component.html',
-  styleUrl: './my-tasks-dashboard.component.scss',
-})
-export class MyTasksDashboardComponent implements OnInit {
-  private readonly slaMetrics = inject(SlaMetricsService);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly loading = signal(true);
-  readonly error = signal(false);
-  readonly overview = signal<ChartPoint[]>([]);
-  readonly byTaskName = signal<StackedPoint[]>([]);
-
-  readonly legendItems = [
-    {
-      name: 'With pending reason',
-      summaryTitle: 'SLA WITH PENDING REASON',
-      summaryDescription: '',
-      color: '#a6a6a6',
+  const response = {
+    filterApplied: {
+      assignee: null,
+      processName: 'client-profiling-process',
+      status: 'OPENED',
+      groupBy: null,
     },
-    {
-      name: 'Breached',
-      summaryTitle: 'SLA BREACHED',
-      summaryDescription: 'Past due date',
-      color: '#cc0000',
-    },
-    {
-      name: 'At limit',
-      summaryTitle: 'SLA AT LIMIT',
-      summaryDescription: 'Approaching Limit (>80% elapsed)',
-      color: '#f5b400',
-    },
-    {
-      name: 'OK',
-      summaryTitle: 'SLA OK',
-      summaryDescription: 'On Track (< 80% elapsed)',
-      color: '#219653',
-    },
-  ];
+    buckets: [],
+  };
 
-  readonly chartColors = this.legendItems.map((item) => ({
-    name: item.name,
-    value: item.color,
-  }));
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        DataSlaMetricsService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
 
-  readonly totalTasks = computed(() =>
-    this.overview().reduce((total, item) => total + item.value, 0),
-  );
+    service = TestBed.inject(DataSlaMetricsService);
+    http = TestBed.inject(HttpTestingController);
+  });
 
-  ngOnInit(): void {
-    this.refresh();
-  }
+  afterEach(() => {
+    http.verify();
+  });
 
-  refresh(): void {
-    this.loading.set(true);
-    this.error.set(false);
+  it('appelle le global Team Tasks sans groupBy', () => {
+    let result: unknown;
 
-    const caseType = 'client-profiling';
+    service.getTeamMetrics('client-profiling').subscribe((value) => {
+      result = value;
+    });
 
-    forkJoin({
-      overview: this.slaMetrics.getMySlaMetrics(caseType),
-      taskNames: this.slaMetrics.getMySlaMetrics(caseType, 'userTaskName'),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ overview, taskNames }) => {
-          this.overview.set(this.toPie(overview.buckets ?? []));
-          this.byTaskName.set(this.toStacked(taskNames.buckets ?? []));
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
-        },
-      });
-  }
+    const req = http.expectOne(
+      (request) =>
+        request.url.endsWith(
+          '/sla-metrics/team-leader/client-profiling',
+        ) && !request.params.has('groupBy'),
+    );
 
-  metricCount(name: string): number {
-    return this.overview().find((item) => item.name === name)?.value ?? 0;
-  }
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+    expect(result).toEqual(response);
+  });
 
-  private toPie(buckets: SlaBucket[]): ChartPoint[] {
-    const totals = new Map<string, number>();
+  it('envoie groupBy=assignee pour Team Tasks', () => {
+    service.getTeamMetrics('client-profiling', 'assignee').subscribe();
 
-    for (const bucket of buckets) {
-      const status = this.statusName(bucket.slaStatus);
-      totals.set(status, (totals.get(status) ?? 0) + bucket.count);
-    }
+    const req = http.expectOne(
+      (request) =>
+        request.url.endsWith(
+          '/sla-metrics/team-leader/client-profiling',
+        ) &&
+        request.params.get('groupBy') === 'assignee',
+    );
 
-    return this.orderedStatuses(totals.keys())
-      .map((name) => ({ name, value: totals.get(name) ?? 0 }))
-      .filter((item) => item.value > 0);
-  }
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+  });
 
-  private toStacked(buckets: SlaBucket[]): StackedPoint[] {
-    const groups = new Map<string, Map<string, number>>();
+  it('envoie groupBy=userTaskName pour Team Tasks', () => {
+    service.getTeamMetrics('client-profiling', 'userTaskName').subscribe();
 
-    for (const bucket of buckets) {
-      const name = bucket.userTaskName?.trim() || 'Unnamed task';
-      const status = this.statusName(bucket.slaStatus);
-      const statuses = groups.get(name) ?? new Map<string, number>();
+    const req = http.expectOne(
+      (request) =>
+        request.url.endsWith(
+          '/sla-metrics/team-leader/client-profiling',
+        ) &&
+        request.params.get('groupBy') === 'userTaskName',
+    );
 
-      statuses.set(status, (statuses.get(status) ?? 0) + bucket.count);
-      groups.set(name, statuses);
-    }
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+  });
 
-    return [...groups].map(([name, statuses]) => ({
-      name,
-      series: this.orderedStatuses(statuses.keys())
-        .map((status) => ({
-          name: status,
-          value: statuses.get(status) ?? 0,
-        }))
-        .filter((item) => item.value > 0),
-    }));
-  }
+  it('appelle le global My Tasks sans groupBy', () => {
+    service.getMySlaMetrics('client-profiling').subscribe();
 
-  private statusName(status: string): string {
-    return STATUS_NAMES[status] ?? status;
-  }
+    const req = http.expectOne(
+      (request) =>
+        request.url.endsWith('/sla-metrics/me/client-profiling') &&
+        !request.params.has('groupBy'),
+    );
 
-  private orderedStatuses(statuses: Iterable<string>): string[] {
-    const order = ['With pending reason', 'Breached', 'At limit', 'OK'];
-    const names = [...statuses];
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+  });
 
-    return [
-      ...order.filter((status) => names.includes(status)),
-      ...names.filter((status) => !order.includes(status)),
-    ];
-  }
-}
+  it('envoie groupBy=userTaskName pour My Tasks', () => {
+    service
+      .getMySlaMetrics('client-profiling', 'userTaskName')
+      .subscribe();
+
+    const req = http.expectOne(
+      (request) =>
+        request.url.endsWith('/sla-metrics/me/client-profiling') &&
+        request.params.get('groupBy') === 'userTaskName',
+    );
+
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+  });
+});
