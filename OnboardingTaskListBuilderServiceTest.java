@@ -1,26 +1,20 @@
-.team-dashboard {
-  display: grid;
-  gap: 2rem;
-  padding: 1.5rem;
-}
+// Dans la classe
+readonly legendItems = [
+  { name: 'With pending reason', color: '#a6a6a6' },
+  { name: 'Breached', color: '#cc0000' },
+  { name: 'At limit', color: '#f5b400' },
+  { name: 'OK', color: '#219653' },
+];
 
-.team-dashboard section {
-  min-width: 0;
-}
+readonly chartColors = this.legendItems.map((item) => ({
+  name: item.name,
+  value: item.color,
+}));
 
-.pie-chart {
-  width: 100%;
-  height: 320px;
-}
+readonly totalTasks = computed(() =>
+  this.overview().reduce((total, item) => total + item.value, 0),
+);
 
-.bar-chart {
-  width: 100%;
-  height: 360px;
-}
-
-ngx-charts-pie-chart,
-ngx-charts-bar-horizontal-stacked {
-  display: block;
-  width: 100%;
-  height: 100%;
+metricCount(name: string): number {
+  return this.overview().find((item) => item.name === name)?.value ?? 0;
 }
