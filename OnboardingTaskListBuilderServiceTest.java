@@ -1,112 +1,110 @@
-<section class="team-dashboard">
-  @if (loading()) {
-    <p>Loading team metrics…</p>
-  } @else if (error()) {
-    <p>Unable to load team metrics.</p>
-    <button type="button" (click)="refresh()">Retry</button>
-  } @else {
-    <div class="top-grid">
-      <section class="global-overview">
-        <h2>Global overview</h2>
+.team-dashboard {
+  display: grid;
+  gap: 2rem;
+  padding: 1.5rem;
+}
 
-        @if (overview().length > 0) {
-          <div class="overview-content">
-            <div class="pie-chart">
-              <ngx-charts-pie-chart
-                [results]="overview()"
-                [customColors]="chartColors"
-                [legend]="false"
-                [labels]="false"
-              />
-            </div>
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+}
 
-            <div class="summary">
-              <div class="summary-total">
-                <span>TEAM TASKS</span>
-                <strong>{{ totalTasks() }}</strong>
-              </div>
+.top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 2rem;
+  min-height: 340px;
+}
 
-              @for (item of legendItems; track item.name) {
-                <div class="summary-row">
-                  <span
-                    class="status-line"
-                    [style.background-color]="item.color"
-                  ></span>
-                  <span>{{ item.name }}</span>
-                  <strong>{{ metricCount(item.name) }}</strong>
-                </div>
-              }
-            </div>
-          </div>
-        } @else {
-          <p>No team tasks to display.</p>
-        }
-      </section>
+.global-overview,
+.not-assigned-area,
+.chart-section {
+  min-width: 0;
+}
 
-      <!-- Emplacement réservé : le tableau appartient à l'autre ticket. -->
-      <section class="not-assigned-area">
-        <h2>Not assigned</h2>
-      </section>
-    </div>
+.overview-content {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(220px, 280px);
+  align-items: center;
+  gap: 1rem;
+}
 
-    <section class="chart-section">
-      <h2>Team tasks</h2>
+.pie-chart {
+  height: 280px;
+  min-width: 0;
+}
 
-      @if (byAssignee().length > 0) {
-        <div class="bar-chart">
-          <ngx-charts-bar-horizontal-stacked
-            [results]="byAssignee()"
-            [customColors]="chartColors"
-            [legend]="false"
-            [xAxis]="true"
-            [yAxis]="true"
-          />
-        </div>
+.summary {
+  border: 1px solid #d5c5a5;
+}
 
-        <div class="chart-legend">
-          @for (item of legendItems; track item.name) {
-            <span class="legend-item">
-              <span
-                class="legend-color"
-                [style.background-color]="item.color"
-              ></span>
-              {{ item.name }}
-            </span>
-          }
-        </div>
-      } @else {
-        <p>No tasks by assignee to display.</p>
-      }
-    </section>
+.summary-total,
+.summary-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #d5c5a5;
+}
 
-    <section class="chart-section">
-      <h2>Tasks overview</h2>
+.summary-total {
+  justify-content: space-between;
+}
 
-      @if (byTaskName().length > 0) {
-        <div class="bar-chart">
-          <ngx-charts-bar-horizontal-stacked
-            [results]="byTaskName()"
-            [customColors]="chartColors"
-            [legend]="false"
-            [xAxis]="true"
-            [yAxis]="true"
-          />
-        </div>
+.summary-row:last-child {
+  border-bottom: 0;
+}
 
-        <div class="chart-legend">
-          @for (item of legendItems; track item.name) {
-            <span class="legend-item">
-              <span
-                class="legend-color"
-                [style.background-color]="item.color"
-              ></span>
-              {{ item.name }}
-            </span>
-          }
-        </div>
-      } @else {
-        <p>No tasks by name to display.</p>
-      }
-    </section>
+.summary-row strong {
+  margin-left: auto;
+}
+
+.status-line {
+  align-self: stretch;
+  width: 5px;
+  flex: none;
+}
+
+.not-assigned-area {
+  min-height: 300px;
+}
+
+.bar-chart {
+  width: 100%;
+  height: 360px;
+}
+
+.chart-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-color {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+ngx-charts-pie-chart,
+ngx-charts-bar-horizontal-stacked {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .top-grid,
+  .overview-content {
+    grid-template-columns: 1fr;
   }
-</section>
+}
