@@ -1,20 +1,7 @@
-beforeEach(async () => {
-  slaMetrics.getTeamMetrics.mockReset();
-  slaMetrics.getTeamMetrics.mockReturnValue(of(result([])));
+switchMap(({ filter }) => {
+  this.loadingTasks.set(true);
 
-  TestBed.configureTestingModule({
-    providers: [{ provide: SlaMetricsService, useValue: slaMetrics }],
-  });
-
-  TestBed.overrideComponent(TeamTasksDashboardComponent, {
-    set: {
-      imports: [NgxChartsModule, NzSkeletonModule, MockTasksListComponent],
-    },
-  });
-
-  await TestBed.compileComponents();
-
-  fixture = TestBed.createComponent(TeamTasksDashboardComponent);
-  component = fixture.componentInstance;
-  fixture.componentRef.setInput('tasks', EMPTY_PAGEABLE);
-});
+  return this.#taskService.findAll(filter).pipe(
+    finalize(() => this.loadingTasks.set(false)),
+  );
+}),
