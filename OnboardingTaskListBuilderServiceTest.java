@@ -1,13 +1,8 @@
-private toStacked(
-  buckets: SlaMetricsBucket[],
-  groupBy: 'assignee' | 'userTaskName',
-): StackedPoint[] {
+private toStacked(buckets: SlaMetricsBucket[]): StackedPoint[] {
   const groups = new Map<string, Map<string, number>>();
-  const unassignedLabel = 'Not assigned';
-  const fallbackLabel = groupBy === 'assignee' ? unassignedLabel : 'Unnamed task';
 
   for (const bucket of buckets) {
-    const name = bucket[groupBy]?.trim() || fallbackLabel;
+    const name = bucket.userTaskName?.trim() || 'Unnamed task';
     const status = this.statusName(bucket.slaStatus);
     const statuses = groups.get(name) ?? new Map<string, number>();
 
@@ -16,19 +11,9 @@ private toStacked(
   }
 
   return [...groups]
-    .sort(([leftName], [rightName]) => {
-      if (groupBy === 'assignee') {
-        if (leftName === unassignedLabel && rightName !== unassignedLabel) {
-          return -1;
-        }
-
-        if (rightName === unassignedLabel && leftName !== unassignedLabel) {
-          return 1;
-        }
-      }
-
-      return compareChartLabels(leftName, rightName);
-    })
+    .sort(([leftName], [rightName]) =>
+      compareChartLabels(leftName, rightName),
+    )
     .map(([name, statuses]) => ({
       name,
       series: this.orderedStatuses(statuses.keys())
@@ -36,6 +21,6 @@ private toStacked(
           name: status,
           value: statuses.get(status) ?? 0,
         }))
-        .filter((point) => point.value > 0),
+        .filter((item) => item.value > 0),
     }));
 }
