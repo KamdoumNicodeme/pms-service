@@ -1,123 +1,92 @@
-@use '../investment-section' as shared;
-
-@include shared.section;
-
-.profile-layout {
-  display: grid;
-
-  grid-template-columns:
-    minmax(0, 2fr)
-    minmax(220px, 1fr);
-
-  align-items: start;
-  gap: 1.25rem;
-}
-
-.comparison {
+:host {
+  display: block;
   min-width: 0;
-  overflow-x: auto;
 }
 
-.comparison-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+.checks {
+  border: 1px solid var(--ip-line);
+  border-radius: var(--ip-radius);
 
-  th,
-  td {
-    padding: .75rem .5rem;
+  background: var(--ip-surface);
+  overflow: hidden;
+}
 
-    text-align: left;
-    vertical-align: middle;
+.checks-header {
+  padding: 1rem;
 
-    border-bottom: 1px solid var(--ip-line);
+  background: var(--ip-band);
+  border-bottom: 1px solid var(--ip-line);
+}
 
-    overflow-wrap: anywhere;
-  }
+.checks-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
 
-  th {
-    color: var(--ip-muted);
-    font-size: .75rem;
-    font-weight: 500;
-  }
+  h3 {
+    margin: 0;
 
-  td {
-    font-size: .8125rem;
-  }
-
-  th:first-child {
-    width: 40%;
-  }
-
-  th:nth-child(2) {
-    width: 25%;
-  }
-
-  th:nth-child(3) {
-    width: 35%;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  tbody tr:hover {
-    background: var(--ip-background);
-  }
-
-  nz-select,
-  nz-date-picker,
-  input:not([type='checkbox']) {
-    width: 100%;
-    max-width: 100%;
+    color: var(--ip-text);
+    font-size: .9375rem;
+    font-weight: 600;
   }
 }
 
-.specialised-forms {
+.checks-counter {
+  color: var(--ip-heading);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.checks-content {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
-.form-card {
+.check-item {
   display: flex;
   flex-direction: column;
   gap: .625rem;
 
   padding: 1rem;
 
-  border: 1px solid var(--ip-line);
-  border-radius: var(--ip-radius);
+  border-bottom: 1px solid var(--ip-line);
 
-  background: var(--ip-background);
-
-  p {
-    margin: 0;
-    font-size: .8125rem;
+  &:last-child {
+    border-bottom: 0;
   }
 
-  strong {
+  &:hover {
+    background: var(--ip-background);
+  }
+
+  label {
     color: var(--ip-text);
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  nz-select {
+    width: 100%;
+    min-width: 0;
   }
 }
 
-@media (max-width: 1500px) {
-  .profile-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.checks-progress {
+  height: 5px;
+  margin-top: .75rem;
 
-  .specialised-forms {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+  background: var(--ip-line);
+  border-radius: 10px;
+  overflow: hidden;
 
-@media (max-width: 600px) {
-  .specialised-forms {
-    grid-template-columns: 1fr;
-  }
+  &-value {
+    height: 100%;
+    background: var(--ip-heading);
+    border-radius: inherit;
 
-  .comparison-table {
-    min-width: 480px;
+    transition: width 200ms ease;
   }
 }
