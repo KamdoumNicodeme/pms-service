@@ -1,206 +1,143 @@
-<details open>
-  <summary>Investment profile</summary>
+<section class="checks" [formGroup]="form()">
 
-  <div class="section-content" [formGroup]="form()">
+  <header class="checks-header">
 
-    <div class="profile-layout">
+    <div class="checks-title">
 
-      <div class="comparison">
+      <h3>Checks and controls</h3>
 
-        <table class="comparison-table">
+      <span class="checks-counter">
+        {{ completedChecks() }}/4
+      </span>
 
-          <thead>
-            <tr>
-              <th scope="col">Field</th>
-              <th scope="col">Current</th>
-              <th scope="col">Proposed</th>
-            </tr>
-          </thead>
+    </div>
 
-          <tbody>
+    <div
+      class="checks-progress"
+      role="progressbar"
+      aria-label="Completed checks"
+      [attr.aria-valuenow]="completedChecks()"
+      [attr.aria-valuemin]="0"
+      [attr.aria-valuemax]="4"
+    >
+      <div
+        class="checks-progress-value"
+        [style.width.%]="completedChecks() * 25"
+      ></div>
+    </div>
 
-            <!-- Investment profile -->
-            <tr>
-              <td>Investment profile</td>
+  </header>
 
-              <td>{{ current().level || '-' }}</td>
+  <div class="checks-content">
 
-              <td>
-                <nz-select
-                  formControlName="level"
-                  nzPlaceHolder="Select profile"
-                  nzAllowClear
-                >
-                  <nz-option
-                    nzValue="1"
-                    nzLabel="1 - Conservative"
-                  />
+    <!-- Investment profile update approved -->
+    <div class="check-item">
 
-                  <nz-option
-                    nzValue="2"
-                    nzLabel="2 - Moderate"
-                  />
+      <label>
+        Investment profile update approved
+      </label>
 
-                  <nz-option
-                    nzValue="3"
-                    nzLabel="3 - Balanced"
-                  />
+      <nz-select
+        formControlName="investmentProfileApproved"
+        nzPlaceHolder="Select"
+        nzAllowClear
+      >
+        <nz-option nzValue="YES" nzLabel="Yes" />
+        <nz-option nzValue="NO" nzLabel="No" />
+      </nz-select>
 
-                  <nz-option
-                    nzValue="4"
-                    nzLabel="4 - Active"
-                  />
+      @if (
+        form().controls.investmentProfileApproved.touched &&
+        form().controls.investmentProfileApproved.invalid
+      ) {
+        <span class="error-message">
+          Please select a value.
+        </span>
+      }
 
-                  <nz-option
-                    nzValue="5"
-                    nzLabel="5 - Aggressive"
-                  />
-                </nz-select>
+    </div>
 
-                @if (
-                  form().controls.level.touched &&
-                  form().controls.level.invalid
-                ) {
-                  <span class="error-message">
-                    Investment profile is required.
-                  </span>
-                }
-              </td>
-            </tr>
+    <!-- Deviation form received -->
+    <div class="check-item">
 
-            <!-- Investment profile date -->
-            <tr>
-              <td>Investment profile date</td>
+      <label>
+        Deviation form received
+      </label>
 
-              <td>{{ current().date || '-' }}</td>
+      <nz-select
+        formControlName="deviationFormReceived"
+        nzPlaceHolder="Select"
+        nzAllowClear
+      >
+        <nz-option nzValue="YES" nzLabel="Yes" />
+        <nz-option nzValue="NO" nzLabel="No" />
+      </nz-select>
 
-              <td>
-                <input
-                  nz-input
-                  type="date"
-                  formControlName="date"
-                  aria-label="Proposed investment profile date"
-                />
+      @if (
+        form().controls.deviationFormReceived.touched &&
+        form().controls.deviationFormReceived.invalid
+      ) {
+        <span class="error-message">
+          Please select a value.
+        </span>
+      }
 
-                @if (
-                  form().controls.date.touched &&
-                  form().controls.date.invalid
-                ) {
-                  <span class="error-message">
-                    A valid date is required.
-                  </span>
-                }
-              </td>
-            </tr>
+    </div>
 
-            <!-- Deviation signed -->
-            <tr>
-              <td>Deviation signed?</td>
+    <!-- Policy type approved -->
+    <div class="check-item">
 
-              <td>
-                {{ current().deviationSigned ? 'Yes' : 'No' }}
-              </td>
+      <label>
+        Policy type approved
+      </label>
 
-              <td>
-                <div class="deviation-actions">
+      <nz-select
+        formControlName="policyTypeApproved"
+        nzPlaceHolder="Select"
+        nzAllowClear
+      >
+        <nz-option nzValue="YES" nzLabel="Yes" />
+        <nz-option nzValue="NO" nzLabel="No" />
+      </nz-select>
 
-                  <label
-                    nz-checkbox
-                    formControlName="deviationSigned"
-                  >
-                    Signed
-                  </label>
+      @if (
+        form().controls.policyTypeApproved.touched &&
+        form().controls.policyTypeApproved.invalid
+      ) {
+        <span class="error-message">
+          Please select a value.
+        </span>
+      }
 
-                  <button
-                    nz-button
-                    nzType="link"
-                    type="button"
-                    (click)="openDocuments.emit()"
-                  >
-                    Deviation form
-                  </button>
+    </div>
 
-                </div>
-              </td>
-            </tr>
+    <!-- Indemnity letter signed -->
+    <div class="check-item">
 
-            <!-- Policy type -->
-            <tr>
-              <td>Policy type</td>
+      <label>
+        Indemnity letter signed?
+      </label>
 
-              <td>{{ current().policyType || '-' }}</td>
+      <nz-select
+        formControlName="indemnityLetterSigned"
+        nzPlaceHolder="Select"
+        nzAllowClear
+      >
+        <nz-option nzValue="YES" nzLabel="Yes" />
+        <nz-option nzValue="NO" nzLabel="No" />
+      </nz-select>
 
-              <td></td>
-            </tr>
-
-            <!-- Policy type upgrade form -->
-            <tr>
-              <td>Policy type upgrade form signed?</td>
-
-              <td>
-                {{
-                  current().policyTypeUpgradeSigned
-                    ? 'Yes'
-                    : 'No'
-                }}
-              </td>
-
-              <td></td>
-            </tr>
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-      <!-- Specialised investment forms -->
-      <div class="specialised-forms">
-
-        <div class="form-card">
-
-          <p class="form-card-title">
-            Specialised investment form (&lt;2024)
-          </p>
-
-          <strong>
-            {{
-              current().specialisedFormBefore2024
-                ? 'Yes'
-                : 'No'
-            }}
-          </strong>
-
-        </div>
-
-        <div class="form-card">
-
-          <p class="form-card-title">
-            Specialised investment form (&gt;2024)
-          </p>
-
-          <span class="current-value">
-            Current:
-            {{
-              current().specialisedFormAfter2024
-                ? 'Yes'
-                : 'No'
-            }}
-          </span>
-
-          <label
-            nz-checkbox
-            formControlName="specialisedFormAfter2024"
-          >
-            Proposed form signed
-          </label>
-
-        </div>
-
-      </div>
+      @if (
+        form().controls.indemnityLetterSigned.touched &&
+        form().controls.indemnityLetterSigned.invalid
+      ) {
+        <span class="error-message">
+          Please select a value.
+        </span>
+      }
 
     </div>
 
   </div>
 
-</details>
+</section>
