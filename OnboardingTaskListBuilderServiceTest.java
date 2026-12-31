@@ -1,92 +1,206 @@
-:host {
-  display: block;
-  min-width: 0;
-}
+<details open>
+  <summary>Investment profile</summary>
 
-.checks {
-  border: 1px solid var(--ip-line);
-  border-radius: var(--ip-radius);
+  <div class="section-content" [formGroup]="form()">
 
-  background: var(--ip-surface);
-  overflow: hidden;
-}
+    <div class="profile-layout">
 
-.checks-header {
-  padding: 1rem;
+      <div class="comparison">
 
-  background: var(--ip-band);
-  border-bottom: 1px solid var(--ip-line);
-}
+        <table class="comparison-table">
 
-.checks-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Current</th>
+              <th scope="col">Proposed</th>
+            </tr>
+          </thead>
 
-  h3 {
-    margin: 0;
+          <tbody>
 
-    color: var(--ip-text);
-    font-size: .9375rem;
-    font-weight: 600;
-  }
-}
+            <!-- Investment profile -->
+            <tr>
+              <td>Investment profile</td>
 
-.checks-counter {
-  color: var(--ip-heading);
-  font-size: .8125rem;
-  font-weight: 600;
-}
+              <td>{{ current().level || '-' }}</td>
 
-.checks-content {
-  display: flex;
-  flex-direction: column;
-}
+              <td>
+                <nz-select
+                  formControlName="level"
+                  nzPlaceHolder="Select profile"
+                  nzAllowClear
+                >
+                  <nz-option
+                    nzValue="1"
+                    nzLabel="1 - Conservative"
+                  />
 
-.check-item {
-  display: flex;
-  flex-direction: column;
-  gap: .625rem;
+                  <nz-option
+                    nzValue="2"
+                    nzLabel="2 - Moderate"
+                  />
 
-  padding: 1rem;
+                  <nz-option
+                    nzValue="3"
+                    nzLabel="3 - Balanced"
+                  />
 
-  border-bottom: 1px solid var(--ip-line);
+                  <nz-option
+                    nzValue="4"
+                    nzLabel="4 - Active"
+                  />
 
-  &:last-child {
-    border-bottom: 0;
-  }
+                  <nz-option
+                    nzValue="5"
+                    nzLabel="5 - Aggressive"
+                  />
+                </nz-select>
 
-  &:hover {
-    background: var(--ip-background);
-  }
+                @if (
+                  form().controls.level.touched &&
+                  form().controls.level.invalid
+                ) {
+                  <span class="error-message">
+                    Investment profile is required.
+                  </span>
+                }
+              </td>
+            </tr>
 
-  label {
-    color: var(--ip-text);
-    font-size: .8125rem;
-    font-weight: 500;
-    line-height: 1.5;
-  }
+            <!-- Investment profile date -->
+            <tr>
+              <td>Investment profile date</td>
 
-  nz-select {
-    width: 100%;
-    min-width: 0;
-  }
-}
+              <td>{{ current().date || '-' }}</td>
 
-.checks-progress {
-  height: 5px;
-  margin-top: .75rem;
+              <td>
+                <input
+                  nz-input
+                  type="date"
+                  formControlName="date"
+                  aria-label="Proposed investment profile date"
+                />
 
-  background: var(--ip-line);
-  border-radius: 10px;
-  overflow: hidden;
+                @if (
+                  form().controls.date.touched &&
+                  form().controls.date.invalid
+                ) {
+                  <span class="error-message">
+                    A valid date is required.
+                  </span>
+                }
+              </td>
+            </tr>
 
-  &-value {
-    height: 100%;
-    background: var(--ip-heading);
-    border-radius: inherit;
+            <!-- Deviation signed -->
+            <tr>
+              <td>Deviation signed?</td>
 
-    transition: width 200ms ease;
-  }
-}
+              <td>
+                {{ current().deviationSigned ? 'Yes' : 'No' }}
+              </td>
+
+              <td>
+                <div class="deviation-actions">
+
+                  <label
+                    nz-checkbox
+                    formControlName="deviationSigned"
+                  >
+                    Signed
+                  </label>
+
+                  <button
+                    nz-button
+                    nzType="link"
+                    type="button"
+                    (click)="openDocuments.emit()"
+                  >
+                    Deviation form
+                  </button>
+
+                </div>
+              </td>
+            </tr>
+
+            <!-- Policy type -->
+            <tr>
+              <td>Policy type</td>
+
+              <td>{{ current().policyType || '-' }}</td>
+
+              <td></td>
+            </tr>
+
+            <!-- Policy type upgrade form -->
+            <tr>
+              <td>Policy type upgrade form signed?</td>
+
+              <td>
+                {{
+                  current().policyTypeUpgradeSigned
+                    ? 'Yes'
+                    : 'No'
+                }}
+              </td>
+
+              <td></td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Specialised investment forms -->
+      <div class="specialised-forms">
+
+        <div class="form-card">
+
+          <p class="form-card-title">
+            Specialised investment form (&lt;2024)
+          </p>
+
+          <strong>
+            {{
+              current().specialisedFormBefore2024
+                ? 'Yes'
+                : 'No'
+            }}
+          </strong>
+
+        </div>
+
+        <div class="form-card">
+
+          <p class="form-card-title">
+            Specialised investment form (&gt;2024)
+          </p>
+
+          <span class="current-value">
+            Current:
+            {{
+              current().specialisedFormAfter2024
+                ? 'Yes'
+                : 'No'
+            }}
+          </span>
+
+          <label
+            nz-checkbox
+            formControlName="specialisedFormAfter2024"
+          >
+            Proposed form signed
+          </label>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</details>
