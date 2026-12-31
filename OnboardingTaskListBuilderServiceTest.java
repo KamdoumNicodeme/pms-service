@@ -1,102 +1,86 @@
-export type Preference = 'YES' | 'NO';
-export type CheckAnswer = Preference | 'NA';
-export type TaskStatus = 'Opened' | 'On hold' | 'Rejected' | 'Completed';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  CheckAnswer,
+  InvestmentTaskData,
+  Preference,
+} from './investment-profile.mock';
 
-export interface Fund {
-  id: string;
-  type: 'PCP' | 'SAF';
-  fundRisk: string;
-  policyRisk: string;
-  advisorId: string;
-  advisorName: string;
-  imaType: string;
+export const CHECK_FIELDS = [
+  { key: 'profileApproved', label: 'Investment profile update approved', allowNA: false },
+  { key: 'deviationReceived', label: 'Deviation form received', allowNA: true },
+  { key: 'policyTypeApproved', label: 'Policy type approved', allowNA: false },
+  { key: 'indemnitySigned', label: 'Indemnity letter signed?', allowNA: false },
+] as const;
+
+export const ESG_FIELDS = [
+  { key: 'taxonomy', label: 'Taxonomy-aligned investments' },
+  { key: 'sustainableInvestments', label: 'Sustainable investments' },
+  { key: 'adverseImpacts', label: 'Principal adverse impacts' },
+] as const;
+
+function percentage(value: number | null, enabled: boolean) {
+  return new FormControl<number | null>(
+    { value, disabled: !enabled },
+    [Validators.min(0), Validators.max(100)],
+  );
 }
 
-export interface ProfileValues {
-  level: string;
-  date: string;
-  deviationSigned: boolean;
-  specialisedAfter2024: boolean;
+function requiredAnswer() {
+  return new FormControl<CheckAnswer | null>(null, Validators.required);
 }
 
-export interface SustainabilityValues {
-  preference: Preference;
-  taxonomy: number | null;
-  sustainableInvestments: number | null;
-  adverseImpacts: number | null;
+export function createInvestmentProfileForm(data: InvestmentTaskData) {
+  const proposed = data.proposed;
+  const esg = data.sustainability;
+  const showPercentages = esg.preference === 'YES';
+
+  return new FormGroup({
+    profile: new FormGroup({
+      level: new FormControl(proposed.level, {
+        nonNullable: true,
+        validators: Validators.required,
+      }),
+      date: new FormControl(proposed.date, {
+        nonNullable: true,
+        validators: Validators.required,
+      }),
+      deviationSigned: new FormControl(proposed.deviationSigned, {
+        nonNullable: true,
+      }),
+      specialisedAfter2024: new FormControl(proposed.specialisedAfter2024, {
+        nonNullable: true,
+      }),
+    }),
+    sustainability: new FormGroup({
+      preference: new FormControl<Preference>(esg.preference, {
+        nonNullable: true,
+      }),
+      taxonomy: percentage(esg.taxonomy, showPercentages),
+      sustainableInvestments: percentage(esg.sustainableInvestments, showPercentages),
+      adverseImpacts: percentage(esg.adverseImpacts, showPercentages),
+    }),
+    checks: new FormGroup({
+      profileApproved: requiredAnswer(),
+      deviationReceived: requiredAnswer(),
+      policyTypeApproved: requiredAnswer(),
+      indemnitySigned: requiredAnswer(),
+    }),
+  });
 }
 
-export interface InvestmentTaskData {
-  reference: string;
-  policyNumber: string;
-  caseOwner: string;
-  brokerCode: string;
-  transactionId: string;
-  funds: Fund[];
-  current: ProfileValues & {
-    policyType: string;
-    upgradeSigned: boolean;
-    specialisedBefore2024: boolean;
-    sustainability: Preference;
-  };
-  proposed: ProfileValues;
-  sustainability: SustainabilityValues;
+export type InvestmentProfileForm = ReturnType<typeof createInvestmentProfileForm>;
+export type ProfileGroup = InvestmentProfileForm['controls']['profile'];
+export type SustainabilityGroup = InvestmentProfileForm['controls']['sustainability'];
+export type CheckGroup = InvestmentProfileForm['controls']['checks'];
+
+export function updatePercentageControls(group: SustainabilityGroup): void {
+  for (const { key } of ESG_FIELDS) {
+    const control = group.controls[key];
+
+    if (group.enabled && group.controls.preference.value === 'YES') {
+      control.enable({ emitEvent: false });
+    } else {
+      control.disable({ emitEvent: false });
+    }
+  }
 }
-
-export const PROFILE_LEVELS = [
-  '1 - Conservative',
-  '2 - Moderate',
-  '3 - Balanced',
-  '4 - Active',
-  '5 - Dynamic',
-];
-
-export const INVESTMENT_TASK: InvestmentTaskData = {
-  reference: 'CLP_20250603_00003',
-  policyNumber: '2201-123456',
-  caseOwner: 'PCS – France Team',
-  brokerCode: 'B/12345',
-  transactionId: 'TX-003785',
-  funds: [
-    {
-      id: '00521',
-      type: 'PCP',
-      fundRisk: '2 - Moderate',
-      policyRisk: '2 - Moderate',
-      advisorId: 'I/12345',
-      advisorName: 'Camille Martin',
-      imaType: 'Regular',
-    },
-    {
-      id: '00982',
-      type: 'SAF',
-      fundRisk: '3 - Balanced',
-      policyRisk: '2 - Moderate',
-      advisorId: 'I/12789',
-      advisorName: 'Alex Laurent',
-      imaType: 'Advisory',
-    },
-  ],
-  current: {
-    level: '3 - Balanced',
-    date: '2022-01-21',
-    deviationSigned: false,
-    specialisedBefore2024: true,
-    specialisedAfter2024: false,
-    policyType: 'C',
-    upgradeSigned: false,
-    sustainability: 'YES',
-  },
-  proposed: {
-    level: '4 - Active',
-    date: '2026-09-08',
-    deviationSigned: true,
-    specialisedAfter2024: true,
-  },
-  sustainability: {
-    preference: 'NO',
-    taxonomy: null,
-    sustainableInvestments: null,
-    adverseImpacts: null,
-  },
-};
