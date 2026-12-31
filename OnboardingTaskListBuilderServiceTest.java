@@ -1,99 +1,65 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzSelectModule } from 'ng-zorro-antd/select';
-import { ProfileGroup } from '../investment-profile.form';
-import { InvestmentTaskData, PROFILE_LEVELS } from '../investment-profile.mock';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzRadioModule } from 'ng-zorro-antd/radio';
+import { ESG_FIELDS, SustainabilityGroup } from '../investment-profile.form';
+import { Preference } from '../investment-profile.mock';
 
 @Component({
-  selector: 'app-profile-details',
+  selector: 'app-investment-sustainability',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    NzButtonModule,
-    NzCheckboxModule,
-    NzInputModule,
-    NzSelectModule,
-  ],
-  templateUrl: './profile-details.html',
-  styleUrl: './profile-details.scss',
+  imports: [ReactiveFormsModule, NzRadioModule, NzInputNumberModule],
+  templateUrl: './sustainability.html',
+  styleUrl: './sustainability.scss',
 })
-export class ProfileDetails {
-  readonly current = input.required<InvestmentTaskData['current']>();
-  readonly form = input.required<ProfileGroup>();
-  readonly openDocuments = output<void>();
-  readonly levels = PROFILE_LEVELS;
+export class Sustainability {
+  readonly currentPreference = input.required<Preference>();
+  readonly form = input.required<SustainabilityGroup>();
+  readonly fields = ESG_FIELDS;
 }
 
          <details open>
-  <summary>Investment profile</summary>
+  <summary>Sustainability</summary>
 
-  <div class="profile" [formGroup]="form()">
-    <div class="comparison">
-      <div class="row heading" aria-hidden="true">
-        <span>Field</span><span>Current</span><span>Proposed</span>
-      </div>
+  <div class="body" [formGroup]="form()">
+    <div class="preference">
+      <span id="ip-preference">Sustainability preference</span>
+      <span class="current">
+        Current: {{ currentPreference() === 'YES' ? 'Yes' : 'No' }}
+      </span>
 
-      <div class="row">
-        <label for="ip-level">Investment profile</label>
-        <span>{{ current().level }}</span>
-        <nz-select nzId="ip-level" formControlName="level">
-          @for (level of levels; track level) {
-            <nz-option [nzValue]="level" [nzLabel]="level" />
-          }
-        </nz-select>
-      </div>
-
-      <div class="row">
-        <label for="ip-date">Investment profile date</label>
-        <span>{{ current().date }}</span>
-        <input nz-input id="ip-date" type="date" formControlName="date" />
-      </div>
-
-      <div class="row">
-        <span>Deviation signed?</span>
-        <span>{{ current().deviationSigned ? 'Yes' : 'No' }}</span>
-        <div class="deviation">
-          <label nz-checkbox formControlName="deviationSigned">Signed</label>
-          <button nz-button nzType="link" type="button"
-                  (click)="openDocuments.emit()">
-            Deviation form
-          </button>
-        </div>
-      </div>
-
-      <div class="row">
-        <span>Policy type</span>
-        <span>{{ current().policyType }}</span>
-      </div>
-
-      <div class="row">
-        <span>Policy type upgrade form signed?</span>
-        <span>{{ current().upgradeSigned ? 'Yes' : 'No' }}</span>
-      </div>
+      <nz-radio-group formControlName="preference"
+                      aria-labelledby="ip-preference">
+        <label nz-radio-button nzValue="YES">Yes</label>
+        <label nz-radio-button nzValue="NO">No</label>
+      </nz-radio-group>
     </div>
 
-    <div class="specialised">
-      <div>
-        <span>Specialised investment form (&lt;2024)</span>
-        <strong>{{ current().specialisedBefore2024 ? 'Yes' : 'No' }}</strong>
+    @if (form().controls.preference.value === 'YES') {
+      <div class="percentages">
+        @for (field of fields; track field.key) {
+          <div class="percentage">
+            <label [attr.for]="'ip-esg-' + field.key">
+              {{ field.label }} (%)
+            </label>
+            <nz-input-number
+              [nzId]="'ip-esg-' + field.key"
+              [formControlName]="field.key"
+              [nzMin]="0"
+              [nzMax]="100"
+              [nzStep]="1"
+            />
+            @if (form().controls[field.key].invalid) {
+              <small>Enter a percentage between 0 and 100.</small>
+            }
+          </div>
+        }
       </div>
-
-      <div>
-        <span>Specialised investment form (&gt;2024)</span>
-        <small>Current: {{ current().specialisedAfter2024 ? 'Yes' : 'No' }}</small>
-        <label nz-checkbox formControlName="specialisedAfter2024">
-          Proposed form signed
-        </label>
-      </div>
-    </div>
+    }
   </div>
 </details>
 
-
-  :host { display: block; }
+        :host { display: block; }
 
 summary {
   padding: .65rem 1rem;
@@ -103,78 +69,59 @@ summary {
   cursor: pointer;
 }
 
-.profile {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
-  gap: 1.25rem;
-  padding: .75rem 1rem 1rem;
-}
+.body { padding: 1rem; }
 
-.row {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1.3fr) minmax(5rem, .8fr) minmax(8rem, 1fr);
-  align-items: center;
-  gap: .6rem;
-  padding: .45rem 0;
-  border-bottom: 1px solid var(--ip-line);
-}
-
-.heading, small { color: var(--ip-muted); }
-.heading { font-size: .8rem; }
-nz-select, input { width: 100%; min-width: 0; }
-
-.specialised {
-  border-inline-start: 1px solid var(--ip-line);
-  padding-inline-start: 1rem;
-}
-
-.specialised > div {
-  display: grid;
-  gap: .35rem;
-  padding: .5rem 0;
-}
-
-.deviation {
+.preference {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: .75rem 2rem;
 }
 
-@media (max-width: 1050px) {
-  .profile { grid-template-columns: 1fr; }
-  .specialised { border: 0; padding: 0; }
+.current { color: var(--ip-muted); }
+
+.percentages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
-@media (max-width: 600px) {
-  .row { grid-template-columns: 1fr 1fr; }
-  .row > :first-child { grid-column: 1 / -1; }
-  .heading { display: none; }
+.percentage {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
 }
+
+nz-input-number { width: 100%; }
+small { color: #a52828; }
 
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { createInvestmentProfileForm } from '../investment-profile.form';
 import { INVESTMENT_TASK } from '../investment-profile.mock';
-import { ProfileDetails } from './profile-details';
+import { Sustainability } from './sustainability';
 
-describe('ProfileDetails', () => {
-  it('writes the proposed date into the parent form', async () => {
+describe('Sustainability', () => {
+  it('shows the percentage fields when the preference becomes Yes', async () => {
     await TestBed.configureTestingModule({
-      imports: [ProfileDetails],
+      imports: [Sustainability],
       providers: [provideNoopAnimations()],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(ProfileDetails);
-    const group = createInvestmentProfileForm(INVESTMENT_TASK).controls.profile;
+    const fixture = TestBed.createComponent(Sustainability);
+    const group = createInvestmentProfileForm(INVESTMENT_TASK).controls.sustainability;
 
-    fixture.componentRef.setInput('current', INVESTMENT_TASK.current);
     fixture.componentRef.setInput('form', group);
+    fixture.componentRef.setInput('currentPreference', 'YES');
     fixture.detectChanges();
 
-    const date: HTMLInputElement = fixture.nativeElement.querySelector('#ip-date');
-    date.value = '2027-01-15';
-    date.dispatchEvent(new Event('input'));
+    expect(fixture.nativeElement.querySelectorAll('nz-input-number').length).toBe(0);
 
-    expect(group.controls.date.value).toBe('2027-01-15');
+    group.controls.preference.setValue('YES');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('nz-input-number').length).toBe(3);
   });
 });
