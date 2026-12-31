@@ -1,127 +1,99 @@
 import { Component, input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
-import { NzRadioModule } from 'ng-zorro-antd/radio';
-import { ESG_FIELDS, SustainabilityGroup } from '../investment-profile.form';
-import { Preference } from '../investment-profile.mock';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { CHECK_FIELDS, CheckGroup } from '../investment-profile.form';
 
 @Component({
-  selector: 'app-investment-sustainability',
+  selector: 'app-investment-check',
   standalone: true,
-  imports: [ReactiveFormsModule, NzRadioModule, NzInputNumberModule],
-  templateUrl: './sustainability.html',
-  styleUrl: './sustainability.scss',
+  imports: [ReactiveFormsModule, NzSelectModule],
+  templateUrl: './check.html',
+  styleUrl: './check.scss',
 })
-export class Sustainability {
-  readonly currentPreference = input.required<Preference>();
-  readonly form = input.required<SustainabilityGroup>();
-  readonly fields = ESG_FIELDS;
+export class Check {
+  readonly form = input.required<CheckGroup>();
+  readonly fields = CHECK_FIELDS;
+
+  get answered(): number {
+    return this.fields.filter(({ key }) => this.form().controls[key].value !== null).length;
+  }
 }
 
-         <details open>
-  <summary>Sustainability</summary>
 
-  <div class="body" [formGroup]="form()">
-    <div class="preference">
-      <span id="ip-preference">Sustainability preference</span>
-      <span class="current">
-        Current: {{ currentPreference() === 'YES' ? 'Yes' : 'No' }}
-      </span>
+<section class="checks" aria-labelledby="ip-check-title" [formGroup]="form()">
+  <header>
+    <h2 id="ip-check-title">Checks and controls</h2>
+    <span>{{ answered }}/{{ fields.length }}</span>
+  </header>
 
-      <nz-radio-group formControlName="preference"
-                      aria-labelledby="ip-preference">
-        <label nz-radio-button nzValue="YES">Yes</label>
-        <label nz-radio-button nzValue="NO">No</label>
-      </nz-radio-group>
-    </div>
+  @for (field of fields; track field.key) {
+    <div class="check">
+      <label [attr.for]="'ip-check-' + field.key">{{ field.label }}</label>
 
-    @if (form().controls.preference.value === 'YES') {
-      <div class="percentages">
-        @for (field of fields; track field.key) {
-          <div class="percentage">
-            <label [attr.for]="'ip-esg-' + field.key">
-              {{ field.label }} (%)
-            </label>
-            <nz-input-number
-              [nzId]="'ip-esg-' + field.key"
-              [formControlName]="field.key"
-              [nzMin]="0"
-              [nzMax]="100"
-              [nzStep]="1"
-            />
-            @if (form().controls[field.key].invalid) {
-              <small>Enter a percentage between 0 and 100.</small>
-            }
-          </div>
+      <nz-select
+        [nzId]="'ip-check-' + field.key"
+        [formControlName]="field.key"
+        nzPlaceHolder="Select"
+      >
+        <nz-option nzValue="YES" nzLabel="Yes" />
+        <nz-option nzValue="NO" nzLabel="No" />
+        @if (field.allowNA) {
+          <nz-option nzValue="NA" nzLabel="N/A" />
         }
-      </div>
-    }
-  </div>
-</details>
+      </nz-select>
+    </div>
+  }
+</section>
 
-        :host { display: block; }
+  :host { display: block; }
 
-summary {
-  padding: .65rem 1rem;
+.checks {
+  overflow: hidden;
+  border: 1px solid var(--ip-line);
+  border-radius: .5rem;
+  background: white;
+}
+
+header, .check {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .8rem;
+  padding: .75rem 1rem;
+}
+
+header {
   background: var(--ip-band);
   color: var(--ip-heading);
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.body { padding: 1rem; }
-
-.preference {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem 2rem;
-}
-
-.current { color: var(--ip-muted); }
-
-.percentages {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.percentage {
-  display: grid;
-  align-content: start;
-  gap: .4rem;
-}
-
-nz-input-number { width: 100%; }
-small { color: #a52828; }
+h2 { margin: 0; font-size: .95rem; }
+header span { font-variant-numeric: tabular-nums; }
+.check + .check { border-top: 1px solid var(--ip-line); }
+nz-select { flex: 0 0 5.75rem; }
 
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { createInvestmentProfileForm } from '../investment-profile.form';
 import { INVESTMENT_TASK } from '../investment-profile.mock';
-import { Sustainability } from './sustainability';
+import { Check } from './check';
 
-describe('Sustainability', () => {
-  it('shows the percentage fields when the preference becomes Yes', async () => {
+describe('Check', () => {
+  it('counts N/A as an answer for the deviation form', async () => {
     await TestBed.configureTestingModule({
-      imports: [Sustainability],
+      imports: [Check],
       providers: [provideNoopAnimations()],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(Sustainability);
-    const group = createInvestmentProfileForm(INVESTMENT_TASK).controls.sustainability;
-
+    const fixture = TestBed.createComponent(Check);
+    const group = createInvestmentProfileForm(INVESTMENT_TASK).controls.checks;
     fixture.componentRef.setInput('form', group);
-    fixture.componentRef.setInput('currentPreference', 'YES');
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('nz-input-number').length).toBe(0);
+    expect(fixture.componentInstance.answered).toBe(0);
 
-    group.controls.preference.setValue('YES');
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelectorAll('nz-input-number').length).toBe(3);
+    group.controls.deviationReceived.setValue('NA');
+    expect(fixture.componentInstance.answered).toBe(1);
+    expect(group.invalid).toBe(true);
   });
 });
