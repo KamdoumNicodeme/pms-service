@@ -1,11 +1,102 @@
-**Investigation outcome:**
+export type Preference = 'YES' | 'NO';
+export type CheckAnswer = Preference | 'NA';
+export type TaskStatus = 'Opened' | 'On hold' | 'Rejected' | 'Completed';
 
-The German market is currently out of scope for Addition V2 in Connect. Consequently, the generation of documents requiring signature has not been implemented for this market.
+export interface Fund {
+  id: string;
+  type: 'PCP' | 'SAF';
+  fundRisk: string;
+  policyRisk: string;
+  advisorId: string;
+  advisorName: string;
+  imaType: string;
+}
 
-This explains why the transaction cannot proceed beyond the **"Documents requiring signature"** step and why the system returns a T411 error when attempting to retrieve the documents associated with the case.
+export interface ProfileValues {
+  level: string;
+  date: string;
+  deviationSigned: boolean;
+  specialisedAfter2024: boolean;
+}
 
-To process an Addition for the German market, an ADN case must be created directly in CMT, following the existing business process.
+export interface SustainabilityValues {
+  preference: Preference;
+  taxonomy: number | null;
+  sustainableInvestments: number | null;
+  adverseImpacts: number | null;
+}
 
-The reported issue is therefore related to a functional scope limitation rather than a defect in Addition V2.
+export interface InvestmentTaskData {
+  reference: string;
+  policyNumber: string;
+  caseOwner: string;
+  brokerCode: string;
+  transactionId: string;
+  funds: Fund[];
+  current: ProfileValues & {
+    policyType: string;
+    upgradeSigned: boolean;
+    specialisedBefore2024: boolean;
+    sustainability: Preference;
+  };
+  proposed: ProfileValues;
+  sustainability: SustainabilityValues;
+}
 
-**Conclusion:** No technical fix is required within the current scope of Addition V2. The investigation can be closed as Out of Scope.
+export const PROFILE_LEVELS = [
+  '1 - Conservative',
+  '2 - Moderate',
+  '3 - Balanced',
+  '4 - Active',
+  '5 - Dynamic',
+];
+
+export const INVESTMENT_TASK: InvestmentTaskData = {
+  reference: 'CLP_20250603_00003',
+  policyNumber: '2201-123456',
+  caseOwner: 'PCS – France Team',
+  brokerCode: 'B/12345',
+  transactionId: 'TX-003785',
+  funds: [
+    {
+      id: '00521',
+      type: 'PCP',
+      fundRisk: '2 - Moderate',
+      policyRisk: '2 - Moderate',
+      advisorId: 'I/12345',
+      advisorName: 'Camille Martin',
+      imaType: 'Regular',
+    },
+    {
+      id: '00982',
+      type: 'SAF',
+      fundRisk: '3 - Balanced',
+      policyRisk: '2 - Moderate',
+      advisorId: 'I/12789',
+      advisorName: 'Alex Laurent',
+      imaType: 'Advisory',
+    },
+  ],
+  current: {
+    level: '3 - Balanced',
+    date: '2022-01-21',
+    deviationSigned: false,
+    specialisedBefore2024: true,
+    specialisedAfter2024: false,
+    policyType: 'C',
+    upgradeSigned: false,
+    sustainability: 'YES',
+  },
+  proposed: {
+    level: '4 - Active',
+    date: '2026-09-08',
+    deviationSigned: true,
+    specialisedAfter2024: true,
+  },
+  sustainability: {
+    preference: 'NO',
+    taxonomy: null,
+    sustainableInvestments: null,
+    adverseImpacts: null,
+  },
+};
