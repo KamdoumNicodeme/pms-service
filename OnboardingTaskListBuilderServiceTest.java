@@ -1,102 +1,94 @@
-:host {
-  --ip-heading: #785b2e;
-  --ip-band: #f0ebe2;
-  --ip-band-hover: #eae3d7;
-  --ip-line: #e6dfd3;
-  --ip-muted: #716d65;
-  --ip-background: #f8f8f7;
-  --ip-surface: #fff;
-  --ip-text: #292722;
-  --ip-radius: 6px;
+@use '../investment-section' as shared;
 
-  display: block;
-  width: 100%;
-  min-width: 0;
+@include shared.section;
 
-  color: var(--ip-text);
-  font: inherit;
-}
-
-.investment-profile {
-  padding: 1rem;
-  padding-inline-end: 3.25rem;
-
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-.workspace {
+.fund {
   display: grid;
 
   grid-template-columns:
-    minmax(0, 1fr)
-    minmax(280px, 320px);
+    minmax(0, 1.5fr)
+    minmax(0, 1fr);
 
   align-items: start;
-  gap: 1.25rem;
+  gap: 1.5rem;
+
+  padding-block: .75rem;
 }
 
-.workspace-content {
-  min-width: 0;
-}
+.fund-information {
+  display: grid;
 
-.workspace-checks {
-  min-width: 0;
-  position: sticky;
-  top: 1rem;
-}
+  grid-template-columns:
+    minmax(0, 1.5fr)
+    minmax(0, 1fr);
 
-.sections {
-  display: flex;
-  flex-direction: column;
+  align-items: start;
+
   gap: 1rem;
+  margin: 0;
 
-  padding-block: .5rem;
+  dt {
+    color: var(--ip-muted);
+    font-size: .8125rem;
+    font-weight: 500;
+  }
 
-  > * {
-    display: block;
-    min-width: 0;
+  dd {
+    margin: 0;
+
+    color: var(--ip-text);
+    font-size: .875rem;
+    font-weight: 500;
+
+    overflow-wrap: anywhere;
   }
 }
 
-.feedback {
-  margin: 0 0 1rem;
-  padding: .75rem 1rem;
+.policy-risk {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
 
+  padding: 1rem;
+
+  background: var(--ip-background);
   border: 1px solid var(--ip-line);
-  border-inline-start: 3px solid var(--ip-heading);
   border-radius: var(--ip-radius);
 
-  background: var(--ip-band);
-  color: var(--ip-heading);
+  &-label {
+    color: var(--ip-muted);
+    font-size: .8125rem;
+  }
 
-  font-size: .875rem;
+  &-value {
+    color: var(--ip-heading);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}
+
+.empty-state {
+  margin: 0;
+  padding: 1.5rem;
+
+  text-align: center;
+  color: var(--ip-muted);
 }
 
 @media (max-width: 1200px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr) 280px;
+  .fund {
+    grid-template-columns: 1fr;
     gap: 1rem;
   }
 }
 
-@media (max-width: 1000px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .workspace-checks {
-    position: static;
-  }
-}
-
 @media (max-width: 600px) {
-  .investment-profile {
-    padding: .75rem;
-    padding-inline-end: 3rem;
-  }
+  .fund-information {
+    grid-template-columns: 1fr;
+    gap: .375rem;
 
-  .sections {
-    gap: .75rem;
+    dd {
+      margin-bottom: .75rem;
+    }
   }
 }
