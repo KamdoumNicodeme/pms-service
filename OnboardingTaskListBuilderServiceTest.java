@@ -1,361 +1,239 @@
-<details class="sustainability-section" open>
+:host {
+  --ip-heading: var(--ant-primary-7, #785b2e);
+  --ip-band: var(--ant-primary-1, #f0ebe2);
+  --ip-line: #e6dfd3;
+  --ip-muted: #716d65;
+  --ip-text: #292722;
+  --ip-surface: #fff;
+  --ip-background: #faf8f4;
+  --ip-radius: 6px;
 
-  <summary class="section-header">
-    Sustainability
-  </summary>
+  display: flex;
+  flex-direction: column;
 
-  <div class="section-content" [formGroup]="form()">
+  flex: 1;
+  width: 100%;
+  height: 100%;
 
-    <!-- Sustainability preference -->
-    <div class="preference-row">
-
-      <div class="preference-information">
-
-        <span class="field-label">
-          Sustainability preference
-        </span>
-
-        <span class="current-value">
-          Current: {{ currentPreference() ?? '-' }}
-        </span>
-
-      </div>
-
-      <nz-radio-group
-        formControlName="preference"
-        nzButtonStyle="solid"
-      >
-        <label nz-radio-button nzValue="YES">
-          Yes
-        </label>
-
-        <label nz-radio-button nzValue="NO">
-          No
-        </label>
-      </nz-radio-group>
-
-    </div>
-
-    @if (
-      form().controls.preference.touched &&
-      form().controls.preference.invalid
-    ) {
-      <span class="error-message">
-        Please select a sustainability preference.
-      </span>
-    }
-
-    <div class="section-divider"></div>
-
-    <!-- Sustainability percentages -->
-    <div class="percentages-grid">
-
-      <!-- Taxonomy-aligned investments -->
-      <div class="percentage-field">
-
-        <label for="taxonomyPercentage">
-          Taxonomy-aligned investments (%)
-        </label>
-
-        <nz-input-number
-          nzId="taxonomyPercentage"
-          formControlName="taxonomyPercentage"
-          [nzMin]="0"
-          [nzMax]="100"
-          [nzStep]="1"
-          nzPlaceHolder="Enter percentage"
-        />
-
-        @if (
-          form().controls.taxonomyPercentage.touched &&
-          form().controls.taxonomyPercentage.invalid
-        ) {
-          <span class="error-message">
-            Enter a valid percentage between 0 and 100.
-          </span>
-        }
-
-      </div>
-
-      <!-- Sustainable investments -->
-      <div class="percentage-field">
-
-        <label for="sustainablePercentage">
-          Sustainable investments (%)
-        </label>
-
-        <nz-input-number
-          nzId="sustainablePercentage"
-          formControlName="sustainablePercentage"
-          [nzMin]="0"
-          [nzMax]="100"
-          [nzStep]="1"
-          nzPlaceHolder="Enter percentage"
-        />
-
-        @if (
-          form().controls.sustainablePercentage.touched &&
-          form().controls.sustainablePercentage.invalid
-        ) {
-          <span class="error-message">
-            Enter a valid percentage between 0 and 100.
-          </span>
-        }
-
-      </div>
-
-      <!-- Principal adverse impacts -->
-      <div class="percentage-field">
-
-        <label for="paiPercentage">
-          Principal adverse impacts (%)
-        </label>
-
-        <nz-input-number
-          nzId="paiPercentage"
-          formControlName="paiPercentage"
-          [nzMin]="0"
-          [nzMax]="100"
-          [nzStep]="1"
-          nzPlaceHolder="Enter percentage"
-        />
-
-        @if (
-          form().controls.paiPercentage.touched &&
-          form().controls.paiPercentage.invalid
-        ) {
-          <span class="error-message">
-            Enter a valid percentage between 0 and 100.
-          </span>
-        }
-
-      </div>
-
-    </div>
-
-  </div>
-
-</details>
-
-          :host {
-  display: block;
   min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+  color: var(--ip-text);
 }
 
-.sustainability-section {
-  background: var(--ip-surface, #fff);
-  border: 1px solid var(--ip-line, #e6dfd3);
-  border-radius: var(--ip-radius, 6px);
+// ==========================================
+// ROOT CONTAINER
+// ==========================================
+
+.investment-profile {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
   overflow: hidden;
 }
 
 // ==========================================
-// SECTION HEADER
+// MAIN LAYOUT
 // ==========================================
 
-.section-header {
+.investment-profile__layout {
   display: flex;
-  align-items: center;
-  gap: .625rem;
 
-  padding: .875rem 1rem;
+  flex: 1;
 
-  background: var(--ip-band, #f0ebe2);
-  color: var(--ip-heading, #785b2e);
+  width: 100%;
+  height: 100%;
 
-  font-size: .875rem;
-  font-weight: 600;
-
-  cursor: pointer;
-  user-select: none;
-  list-style: none;
-
-  transition: background-color 150ms ease;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &::before {
-    content: '';
-
-    width: 7px;
-    height: 7px;
-
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-
-    transform: rotate(-45deg);
-    transition: transform 150ms ease;
-  }
-
-  &:hover {
-    background: #e9e3d8;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ip-heading, #785b2e);
-    outline-offset: -2px;
-  }
-}
-
-.sustainability-section[open] {
-  > .section-header::before {
-    transform: rotate(45deg);
-  }
-
-  > .section-header {
-    border-bottom: 1px solid var(--ip-line, #e6dfd3);
-  }
-}
-
-// ==========================================
-// SECTION CONTENT
-// ==========================================
-
-.section-content {
-  padding: 1.25rem;
-}
-
-// ==========================================
-// SUSTAINABILITY PREFERENCE
-// ==========================================
-
-.preference-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  min-width: 0;
+  min-height: 0;
 
   gap: 1rem;
-}
 
-.preference-information {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-
-  gap: 1.25rem;
-}
-
-.field-label {
-  color: var(--ip-text, #292722);
-  font-size: .875rem;
-  font-weight: 500;
-}
-
-.current-value {
-  display: inline-flex;
-  align-items: center;
-
-  padding: .375rem .625rem;
-
-  background: var(--ip-background, #faf8f4);
-  border: 1px solid var(--ip-line, #e6dfd3);
-  border-radius: 4px;
-
-  color: var(--ip-muted, #716d65);
-  font-size: .8125rem;
-}
-
-nz-radio-group {
-  flex-shrink: 0;
+  overflow: hidden;
 }
 
 // ==========================================
-// DIVIDER
+// MAIN CONTENT
 // ==========================================
 
-.section-divider {
-  height: 1px;
-  margin: 1.25rem 0;
-
-  background: var(--ip-line, #e6dfd3);
-}
-
-// ==========================================
-// PERCENTAGES
-// ==========================================
-
-.percentages-grid {
-  display: grid;
-
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-
-  align-items: start;
-  gap: 1.25rem;
-}
-
-.percentage-field {
+.investment-profile__main {
   display: flex;
   flex-direction: column;
 
+  flex: 1;
+
   min-width: 0;
-  gap: .5rem;
+  min-height: 0;
 
-  label {
-    color: var(--ip-text, #292722);
-    font-size: .8125rem;
-    font-weight: 500;
-    line-height: 1.5;
-  }
+  overflow: hidden;
+}
 
-  nz-input-number {
-    width: 100%;
-    min-width: 0;
+// ==========================================
+// MAIN TABS
+// ==========================================
 
-    border-radius: 4px;
+.investment-profile__tabs {
+  display: flex;
+  flex-direction: column;
 
-    transition: border-color 150ms ease;
+  flex: 1;
 
-    &.ng-invalid.ng-touched {
-      border-color: #b42318;
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+// ==========================================
+// NG-ZORRO TAB INTERNALS
+// ==========================================
+
+:host ::ng-deep {
+  .investment-profile__tabs {
+    > .ant-tabs-content-holder {
+      flex: 1;
+      min-height: 0;
+
+      overflow: hidden;
+
+      > .ant-tabs-content {
+        height: 100%;
+        min-height: 0;
+
+        > .ant-tabs-tabpane-active {
+          display: flex;
+          flex-direction: column;
+
+          flex: 1;
+
+          height: 100%;
+          min-height: 0;
+
+          overflow: hidden;
+        }
+      }
     }
   }
 }
 
 // ==========================================
-// VALIDATION
+// SCROLLABLE REVIEW CONTENT
 // ==========================================
 
-.error-message {
-  display: block;
+.investment-profile__scroll-content {
+  display: flex;
+  flex-direction: column;
 
-  margin-top: .25rem;
+  flex: 1;
 
-  color: #b42318;
-  font-size: .75rem;
-  line-height: 1.4;
+  min-width: 0;
+  min-height: 0;
+
+  gap: 1rem;
+
+  padding-right: .5rem;
+  padding-bottom: 1rem;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  > * {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+}
+
+// ==========================================
+// CHECKS AND CONTROLS
+// ==========================================
+
+.investment-profile__checks {
+  flex: 0 0 26%;
+
+  min-width: 18rem;
+  min-height: 0;
+
+  padding-right: 1.75rem;
+  margin-top: 1.5rem;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+// ==========================================
+// DOCUMENTS
+// ==========================================
+
+.documents-tab-content {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  width: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding-top: 1rem;
+
+  overflow: hidden;
+
+  > documents {
+    display: block;
+
+    flex: 1;
+
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+// ==========================================
+// FEEDBACK
+// ==========================================
+
+.feedback {
+  flex-shrink: 0;
+
+  margin: 0 0 .75rem;
+
+  color: var(--ip-heading);
+  font-size: .875rem;
 }
 
 // ==========================================
 // RESPONSIVE
 // ==========================================
 
-@media (max-width: 1100px) {
-  .percentages-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .section-content {
-    padding: 1rem;
-  }
-
-  .percentages-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  .preference-row {
-    align-items: flex-start;
+@media (max-width: 900px) {
+  .investment-profile__layout {
     flex-direction: column;
+    overflow-y: auto;
   }
 
-  .preference-information {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: .5rem;
+  .investment-profile__main {
+    flex: 1 0 28rem;
+  }
+
+  .investment-profile__checks {
+    flex: 0 0 auto;
+
+    width: 100%;
+    min-width: 0;
+
+    padding-right: 0;
+    margin-top: 0;
+
+    overflow: visible;
   }
 }
