@@ -1,86 +1,110 @@
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-import {
-  CheckAnswer,
-  InvestmentTaskData,
-  Preference,
-} from './investment-profile.mock';
+import { Component, input } from '@angular/core';
+import { NzTabsModule } from 'ng-zorro-antd/tabs';
+import { Fund } from '../investment-profile.mock';
 
-export const CHECK_FIELDS = [
-  { key: 'profileApproved', label: 'Investment profile update approved', allowNA: false },
-  { key: 'deviationReceived', label: 'Deviation form received', allowNA: true },
-  { key: 'policyTypeApproved', label: 'Policy type approved', allowNA: false },
-  { key: 'indemnitySigned', label: 'Indemnity letter signed?', allowNA: false },
-] as const;
-
-export const ESG_FIELDS = [
-  { key: 'taxonomy', label: 'Taxonomy-aligned investments' },
-  { key: 'sustainableInvestments', label: 'Sustainable investments' },
-  { key: 'adverseImpacts', label: 'Principal adverse impacts' },
-] as const;
-
-function percentage(value: number | null, enabled: boolean) {
-  return new FormControl<number | null>(
-    { value, disabled: !enabled },
-    [Validators.min(0), Validators.max(100)],
-  );
+@Component({
+  selector: 'app-investment-review',
+  standalone: true,
+  imports: [NzTabsModule],
+  templateUrl: './investment-review.html',
+  styleUrl: './investment-review.scss',
+})
+export class InvestmentReview {
+  readonly funds = input.required<readonly Fund[]>();
 }
 
-function requiredAnswer() {
-  return new FormControl<CheckAnswer | null>(null, Validators.required);
-}
+         <details open>
+  <summary>Fund view</summary>
 
-export function createInvestmentProfileForm(data: InvestmentTaskData) {
-  const proposed = data.proposed;
-  const esg = data.sustainability;
-  const showPercentages = esg.preference === 'YES';
+  @if (funds().length) {
+    <nz-tabset>
+      @for (fund of funds(); track fund.id) {
+        <nz-tab [nzTitle]="fund.type + ' ' + fund.id">
+          <div class="fund">
+            <dl>
+              <dt>Current fund LIA risk score</dt>
+              <dd>{{ fund.fundRisk }}</dd>
 
-  return new FormGroup({
-    profile: new FormGroup({
-      level: new FormControl(proposed.level, {
-        nonNullable: true,
-        validators: Validators.required,
-      }),
-      date: new FormControl(proposed.date, {
-        nonNullable: true,
-        validators: Validators.required,
-      }),
-      deviationSigned: new FormControl(proposed.deviationSigned, {
-        nonNullable: true,
-      }),
-      specialisedAfter2024: new FormControl(proposed.specialisedAfter2024, {
-        nonNullable: true,
-      }),
-    }),
-    sustainability: new FormGroup({
-      preference: new FormControl<Preference>(esg.preference, {
-        nonNullable: true,
-      }),
-      taxonomy: percentage(esg.taxonomy, showPercentages),
-      sustainableInvestments: percentage(esg.sustainableInvestments, showPercentages),
-      adverseImpacts: percentage(esg.adverseImpacts, showPercentages),
-    }),
-    checks: new FormGroup({
-      profileApproved: requiredAnswer(),
-      deviationReceived: requiredAnswer(),
-      policyTypeApproved: requiredAnswer(),
-      indemnitySigned: requiredAnswer(),
-    }),
-  });
-}
+              <dt>Investment manager / advisor</dt>
+              <dd>{{ fund.advisorId }}</dd>
 
-export type InvestmentProfileForm = ReturnType<typeof createInvestmentProfileForm>;
-export type ProfileGroup = InvestmentProfileForm['controls']['profile'];
-export type SustainabilityGroup = InvestmentProfileForm['controls']['sustainability'];
-export type CheckGroup = InvestmentProfileForm['controls']['checks'];
+              <dt>Investment manager / advisor name</dt>
+              <dd>{{ fund.advisorName }}</dd>
 
-export function updatePercentageControls(group: SustainabilityGroup): void {
-  for (const { key } of ESG_FIELDS) {
-    const control = group.controls[key];
+              <dt>IMA type</dt>
+              <dd>{{ fund.imaType }}</dd>
+            </dl>
 
-    if (group.enabled && group.controls.preference.value === 'YES') {
-      control.enable({ emitEvent: false });
-    } else {
-      control.disable({ emitEvent: false });
-    }
+            <dl>
+              <dt>Current policy risk level</dt>
+              <dd>{{ fund.policyRisk }}</dd>
+            </dl>
+          </div>
+        </nz-tab>
+      }
+    </nz-tabset>
+  } @else {
+    <p>No funds available.</p>
   }
+</details>
+
+
+
+          :host { display: block; }
+
+summary {
+  padding: .65rem 1rem;
+  background: var(--ip-band);
+  color: var(--ip-heading);
+  font-weight: 600;
+  cursor: pointer;
 }
+
+.fund {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.5rem;
+  padding: .75rem 1rem 1rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) 1fr;
+  align-content: start;
+  gap: .55rem 1rem;
+  margin: 0;
+}
+
+dt { color: var(--ip-muted); }
+dd { margin: 0; }
+p { padding: .75rem 1rem; }
+
+@media (max-width: 760px) {
+  .fund { grid-template-columns: 1fr; }
+}
+
+
+
+           import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { INVESTMENT_TASK } from '../investment-profile.mock';
+import { InvestmentReview } from './investment-review';
+
+describe('InvestmentReview', () => {
+  it('displays the PCP and SAF fund tabs', async () => {
+    await TestBed.configureTestingModule({
+      imports: [InvestmentReview],
+      providers: [provideNoopAnimations()],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(InvestmentReview);
+    fixture.componentRef.setInput('funds', INVESTMENT_TASK.funds);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('PCP 00521');
+    expect(text).toContain('SAF 00982');
+  });
+});
+
+          
